@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - Estação Base</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #071b35;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+.container {
+  width: 100%;
+  max-width: 380px;
+  padding: 25px;
+  background: #102b4c;
+  border-radius: 15px;
+  box-sizing: border-box;
+}
+h1 { text-align: center; color: #e4b84f; }
+p { text-align: center; color: #b8c9da; }
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0;
+  box-sizing: border-box;
+  border: 1px solid #355575;
+  border-radius: 8px;
+  background: #071b35;
+  color: white;
+}
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #e4b84f;
+  color: #071b35;
+  font-weight: bold;
+  cursor: pointer;
+}
+.secondary {
+  background: #244665;
+  color: white;
+}
+.hidden { display: none; }
+#status { margin-top: 15px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ESTAÇÃO BASE</h1>
+  <p>Área do Radioamador</p>
+
+  <section id="auth">
+    <input id="nome" class="hidden" placeholder="Nome e indicativo">
+    <input id="email" type="email" placeholder="E-mail">
+    <input id="senha" type="password" placeholder="Senha (mínimo 6 caracteres)">
+
+    <button id="entrar">Entrar</button>
+    <button id="cadastrar" class="secondary">Criar conta</button>
+    <button id="recuperar" class="secondary">Esqueci minha senha</button>
+  </section>
+
+  <section id="painel" class="hidden">
+    <h2>Bem-vindo!</h2>
+    <p id="usuario"></p>
+    <button id="sair">Sair da conta</button>
+  </section>
+
+  <p id="status"></p>
+</div>
+
+<script>
+const SUPABASE_URL =
+'https://wrxuzssnwqtojkrhjmji.supabase.co';
+
+const SUPABASE_KEY =
+'sb_publishable_A5AYiQBX6alJBgpX5TGXYA_vczPEk5b';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+const msg = text => $('status').textContent = text;
+
+$('cadastrar').onclick = async () => {
+  $('nome').classList.remove('hidden');
+  const nome = $('nome').value.trim();
+  const email = $('email').value.trim();
+  const senha = $('senha').value;
+
+  if (!nome) return msg('Informe seu nome e indicativo.');
+  if (!email || senha.length < 6)
+    return msg('Informe e-mail e senha com pelo menos 6 caracteres.');
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password: senha,
+    options: { data: { display_name: nome } }
+  });
+
+  if (error) return msg(error.message);
+
+  msg(data.session
+    ? 'Conta criada com sucesso!'
+    : 'Confira seu e-mail para confirmar o cadastro.');
+  atualizar();
+};
+
+$('entrar').onclick = async () => {
+  const email = $('email').value.trim();
+  const senha = $('senha').value;
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password: senha
+  });
+
+  if (error) return msg(error.message);
+
+  msg('Login realizado!');
+  atualizar();
+};
+
+$('recuperar').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!email) return msg('Digite seu e-mail.');
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: location.href
+  });
+
+  msg(error ? error.message :
+    'Se o e-mail estiver cadastrado, enviaremos as instruções.');
+};
+
+$('sair').onclick = async () => {
+  const { error } = await db.auth.signOut();
+  msg(error ? error.message : 'Você saiu da conta.');
+  atualizar();
+};
+
+async function atualizar() {
+  const { data } = await db.auth.getSession();
+  const session = data.session;
+
+  $('auth').classList.toggle('hidden', !!session);
+  $('painel').classList.toggle('hidden', !session);
+
+  if (session) {
+    $('usuario').textContent = session.user.email;
+  }
+}
+
+db.auth.onAuthStateChange(() => atualizar());
+atualizar();
+</script>
+</body>
+</html>
