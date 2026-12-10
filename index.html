@@ -249,4 +249,203 @@ function vAuthGate(){
 }
 
 const Q=[
-["O que significa o código Q “QTH”?",["Minha localização é…","Há
+["O que significa o código Q “QTH”?",["Minha localização é…","Há interferência","Mudar de frequência","Confirmo o recebimento"],0,"QTH informa a localização da estação. É comum trocar o QTH com o outro operador durante o QSO."],
+["O código Q “QRM” indica…",["Interferência de outras estações","Ruído atmosférico","Reduzir a potência","Aguarde um instante"],0,"QRM é interferência causada por outras estações. O ruído natural, como a estática, é QRN."],
+["“QSY” é usado para…",["Mudar de frequência","Repetir a mensagem","Informar o nome","Encerrar o contato"],0,"QSY significa mudar de frequência, por exemplo quando dois operadores saem de uma frequência ocupada."],
+["“QRP” significa operar com…",["Baixa potência","Alta potência","Antena direcional","Frequência fixa"],0,"QRP é operação em baixa potência, bem popular entre quem gosta de desafio."],
+["O que quer dizer “73” no radioamadorismo?",["Cumprimentos, saudações","Chamada geral","Sinal fraco","Estou com pressa"],0,"73 é a despedida tradicional no fim do QSO."],
+["Uma chamada “CQ” serve para…",["Chamar qualquer estação","Pedir socorro","Encerrar a transmissão","Trocar de banda"],0,"CQ é a chamada geral: o operador convida qualquer estação a responder."],
+["Como se soletra “PY” no alfabeto fonético?",["Papa Yankee","Pedro Yago","Paris York","Papa Zulu"],0,"P é Papa e Y é Yankee. Vale decorar o alfabeto fonético completo para os QSOs."],
+["Qual é o comprimento de onda aproximado de 7 MHz?",["42,9 m","4,29 m","429 m","2,1 m"],0,"λ ≈ 300 ÷ f(MHz) = 300 ÷ 7 ≈ 42,9 m."],
+["Qual o comprimento aproximado de um dipolo de meia onda para 14 MHz?",["10,2 m","5,1 m","20,4 m","2,5 m"],0,"Dipolo de meia onda ≈ 142,5 ÷ f(MHz) = 142,5 ÷ 14 ≈ 10,2 m. Na prática, o valor é ajustado com a antena montada."],
+["Uma tensão de 12 V sobre um resistor de 4 Ω produz qual corrente?",["3 A","48 A","0,33 A","8 A"],0,"Pela lei de Ohm, I = V ÷ R = 12 ÷ 4 = 3 A."],
+["Com 12 V e 5 A, qual é a potência?",["60 W","7 W","2,4 W","17 W"],0,"P = V × I = 12 × 5 = 60 W."],
+["O que é SSB?",["Banda lateral única","Sinal sem ruído","Sistema de segurança básica","Sincronismo de sinal"],0,"SSB (single sideband) é um modo de voz muito usado em HF por aproveitar bem a potência e o espaço no espectro."],
+["CW é a sigla para…",["Telegrafia em código Morse","Voz com filtro","Transmissão de imagens","Texto digital"],0,"CW (onda contínua) transmite código Morse ligando e desligando o sinal."],
+["Na modulação FM, o que varia?",["A frequência da portadora","A amplitude da portadora","A fase do microfone","A potência da fonte"],0,"Em FM a informação vai na variação da frequência da portadora. Em AM, na amplitude."]
+];
+
+function startQ(){qz={l:shuf(Q).slice(0,10).map(q=>({q:q[0],o:shuf(q[1].map((t,k)=>[t,k===q[2]])),e:q[3]})),i:0,s:0,sel:null};render()}
+function pick(k){if(qz.sel!==null)return;qz.sel=k;if(qz.l[qz.i].o[k][1])qz.s++;render()}
+function nextQ(){if(qz.i+1>=qz.l.length){const st=LS.get("st",{runs:0,best:0});st.runs++;st.best=Math.max(st.best,qz.s);LS.set("st",st);qz.done=true}else{qz.i++;qz.sel=null}render()}
+function quitQ(){qz=null;render()}
+
+function vSim(){
+ const st=LS.get("st",{runs:0,best:0});
+ if(!qz)return `<h1>Simulado</h1><p class="mu">Dez questões por rodada, com a explicação de cada resposta. Banco inicial de exemplo, feito para ser ampliado.</p>
+ <div class="card"><h3>Seu histórico</h3><p class="mu" style="margin:0">${st.runs?`${st.runs} simulado${st.runs>1?"s":""} feito${st.runs>1?"s":""}. Melhor nota: ${st.best} de 10.`:"Você ainda não fez nenhum simulado."}</p></div>
+ <button class="btn" onclick="startQ()">Começar simulado</button>`;
+ if(qz.done)return `<h1>Resultado</h1><div class="card"><h2 style="font-size:44px;color:var(--ac)">${qz.s} de ${qz.l.length}</h2><p class="mu" style="margin:0">${qz.s>=7?"Boa! Você acertou a maior parte. Continue treinando para manter o ritmo.":"Vale revisar as explicações e tentar outra rodada. Cada rodada sorteia questões diferentes."}</p></div>
+ <div class="row"><button class="btn" onclick="startQ()">Refazer</button><button class="btn alt" onclick="quitQ()">Voltar</button></div>`;
+ const q=qz.l[qz.i],a=qz.sel!==null;
+ return `<p class="mu sm">Questão ${qz.i+1} de ${qz.l.length}</p><div class="bar"><i style="width:${(qz.i+(a?1:0))/qz.l.length*100}%"></i></div>
+ <h2>${esc(q.q)}</h2>
+ ${q.o.map((o,k)=>`<button class="opt ${a?(o[1]?"ok":(k===qz.sel?"bad":"")):""}" onclick="pick(${k})">${esc(o[0])}</button>`).join("")}
+ ${a?`<div class="card"><h3>${q.o[qz.sel][1]?"Resposta certa":"Não foi dessa vez"}</h3><p class="mu" style="margin:0">${esc(q.e)}</p></div><button class="btn" onclick="nextQ()">${qz.i+1>=qz.l.length?"Ver resultado":"Próxima questão"}</button>`:""}`;
+}
+
+const STEPS=[
+["Entenda as classes","O serviço de radioamador tem classes (A, B e C) com privilégios diferentes. Veja o que cada uma permite antes de escolher."],
+["Estude o conteúdo da prova","Legislação, ética operacional, eletricidade, eletrônica, antenas e propagação. Confira o conteúdo programático vigente."],
+["Faça simulados","Treine com o simulado do app até ter confiança nas questões de legislação, que costumam reprovar mais."],
+["Inscreva-se no exame","Siga as orientações e prazos oficiais do órgão regulador. Os procedimentos mudam, então confirme no site da Anatel."],
+["Faça a prova","Leve os documentos exigidos e chegue com antecedência."],
+["Peça a licença da estação","Depois da aprovação, solicite a outorga e o licenciamento da estação conforme as regras vigentes."],
+["Receba seu indicativo","Com a licença, você passa a usar seu indicativo no ar. Cadastre-o na aba Cadastro."],
+["Se o rádio for importado, verifique a homologação","Veja a aba Homologação antes de comprar ou usar um equipamento."],
+["Faça seus primeiros contatos","Comece com uma chamada CQ e um QSO simples: indicativo, relatório de sinal, QTH, nome e 73."]
+];
+function tog(i){const t=LS.get("tri",{});t[i]=!t[i];LS.set("tri",t);render()}
+function vTri(){
+ const t=LS.get("tri",{}),n=STEPS.filter((_,i)=>t[i]).length;
+ return `<h1>Trilha até o indicativo</h1><p class="mu">Marque cada etapa conforme avançar. Seu progresso fica salvo neste aparelho.</p>
+ <p class="sm" style="margin:0">${n} de ${STEPS.length} etapas</p><div class="bar"><i style="width:${n/STEPS.length*100}%"></i></div>
+ ${STEPS.map((s,i)=>`<div class="card step ${t[i]?"done":""}"><input type="checkbox" id="s${i}" ${t[i]?"checked":""} onchange="tog(${i})"><label for="s${i}"><h3>${s[0]}</h3><p class="mu sm" style="margin:0">${s[1]}</p></label></div>`).join("")}
+ <p class="mu sm">Conteúdo educativo. Confira sempre a norma vigente no <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const AREAS={0:"Ilhas oceânicas (Fernando de Noronha, Trindade, São Pedro e São Paulo)",1:"RJ e ES",2:"SP",3:"RS",4:"MG",5:"PR e SC",6:"BA e SE",7:"AL, CE, PB, PE, PI e RN",8:"AC, AM, AP, MA, PA, RO e RR",9:"DF, GO, MS, MT e TO"};
+function lookup(v){
+ v=v.toUpperCase().replace(/\s/g,"");const r=$("#res");if(!v){r.innerHTML="";return}
+ const m=/^([A-Z]{1,2})(\d)([A-Z]{1,4})$/.exec(v);
+ if(!m){r.innerHTML=`<p class="mu">Formato esperado: prefixo, número e sufixo, como PY2ABC.</p>`;return}
+ const br=/^(P[P-Y]|Z[V-Z])$/.test(m[1]);
+ r.innerHTML=`<div class="card"><h2 style="color:var(--ac)">${m[1]}${m[2]}${m[3]}</h2>
+ ${br?`<p style="margin:0 0 6px"><b>Prefixo ${m[1]}:</b> Brasil</p><p style="margin:0 0 6px"><b>Região ${m[2]}:</b> ${AREAS[m[2]]}</p><p class="mu sm" style="margin:0">A região mostrada é a de origem do indicativo. A pessoa pode operar de outro lugar, e a classe não dá para saber só pelo prefixo.</p>`:`<p class="mu" style="margin:0">O prefixo ${m[1]} não parece brasileiro. Para consultar estações de outros países, use o link abaixo.</p>`}
+ <div class="row"><a class="btn alt" href="https://www.qrz.com/db/${v}" target="_blank" rel="noopener">Ver no QRZ.com</a></div></div>`;
+}
+function vInd(){
+ return `<h1>Indicativos</h1><p class="mu">Digite um indicativo para ver o prefixo e a região de origem.</p>
+ <label class="f" for="cs">Indicativo</label><input type="text" id="cs" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="this.value=this.value.toUpperCase();lookup(this.value)">
+ <div id="res" class="res" style="margin-top:14px"></div>
+ <h3 style="margin-top:20px">Regiões do Brasil</h3><div class="card tw"><table><tr><th>Nº</th><th>Estados</th></tr>${Object.entries(AREAS).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table></div>
+ <p class="mu sm">Referência para estudo. Para dados oficiais de um indicativo, consulte o <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const HOM=[
+["O que é homologação","É a certificação do equipamento pela Anatel, que confirma que ele atende aos requisitos técnicos. Produtos homologados levam informações de certificação e, em geral, o selo da agência."],
+["Como verificar um rádio","Procure o modelo na consulta de produtos certificados no site da Anatel e confira marca, modelo e fabricante. Em anúncios, peça o número de homologação e confira você mesmo."],
+["Rádio importado","Equipamento comprado fora precisa estar regular para uso no Brasil. Antes de comprar, veja se o modelo já tem certificação ou qual é o caminho para regularizar."],
+["Riscos de equipamento irregular","Pode haver apreensão, multa e interferência em outros serviços. Amplificadores e rádios modificados que fujam das regras da sua classe também entram nesse grupo."],
+["Boas práticas","Guarde a nota fiscal, anote a data da sua verificação e consulte a norma vigente sempre que tiver dúvida, porque as regras podem mudar."]
+];
+function vHom(){
+ return `<h1>Homologação</h1><p class="mu">Como saber se um rádio está regular antes de comprar ou usar.</p>
+ ${HOM.map(h=>`<div class="card"><h3>${h[0]}</h3><p class="mu" style="margin:0">${h[1]}</p></div>`).join("")}
+ <div class="row"><a class="btn" href="https://www.gov.br/anatel" target="_blank" rel="noopener">Abrir site da Anatel</a></div>
+ <p class="mu sm" style="margin-top:14px">Conteúdo educativo. Os textos oficiais e atos normativos devem ser conferidos direto na fonte.</p>`;
+}
+
+const BANDS=["80 m","40 m","20 m","15 m","10 m","2 m","70 cm"],MODES=["SSB","CW","FM","Digital"];
+async function saveCad(){
+ const cs=$("#c_cs").value.toUpperCase().replace(/\s/g,""),e=$("#c_e"),nm=$("#c_n").value.trim();
+ if(!nm){e.textContent="Escreva seu nome para continuar.";return}
+ if(cs&&!/^(P[P-Y]|Z[V-Z])\d[A-Z]{1,4}$/.test(cs)){e.textContent="Indicativo inválido. Use um formato brasileiro, como PY2ABC, ou deixe em branco se ainda não tem.";return}
+ const g=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
+ const cadAtual=LS.get("cad",null)||{};
+ const novoCad={...cadAtual,cs,n:nm,q:$("#c_q").value.trim(),c:$("#c_c").value,b:g("b"),m:g("m")};
+ LS.set("cad",novoCad);
+ LS.set("edit",false);
+ try{await sbSaveProfile(novoCad)}catch(_){}
+ if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
+ render();
+}
+function editCad(){LS.set("edit",true);render()}
+function delCad(){
+ if(window.MapaApp&&window.MapaApp.onCadDeleted)window.MapaApp.onCadDeleted();
+ sbSignOut();
+}
+function vCad(g){
+ const c=LS.get("cad",null),ed=LS.get("edit",false);
+ if(c&&!ed)return `<h1>Meu cadastro</h1><p class="mu">Seu cartão de estação, salvo neste aparelho.</p>
+ <div class="qsl"><div class="mu sm">Estação de</div><div class="cs"${c.cs?'':' style="font-size:28px"'}>${esc(c.cs||"Sem indicativo")}</div>
+ <p style="margin:0 0 4px"><b>${esc(c.n||"Operador")}</b>${c.q?`, ${esc(c.q)}`:""}</p><p class="mu sm" style="margin:0 0 4px">${esc(c.c)}</p>
+ <p class="mu sm" style="margin:0 0 10px">${[...c.b,...c.m].map(esc).join(", ")||"Bandas e modos ainda não informados"}</p><p style="margin:0;color:var(--ac)">73!</p></div>
+ <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Sair</button></div>
+ <p class="mu sm" style="margin-top:14px">Os dados ficam no seu aparelho e sincronizam com seu perfil autenticado quando configurado.</p>`;
+ const v=c||{cs:"",n:"",q:"",c:"Em estudo",b:[],m:[]};
+ return `<h1>${g?"Bem-vindo à Estação Base":"Cadastro do indicativo"}</h1><p class="mu">${g?"Faça seu cadastro para entrar. ":""}Só o nome é obrigatório. Se você já tem indicativo, coloque aqui. Se não tem, deixe em branco.</p>
+ <label class="f" for="c_cs">Indicativo (opcional)</label><input type="text" id="c_cs" value="${esc(v.cs)}" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+ <label class="f" for="c_n">Nome (obrigatório)</label><input type="text" id="c_n" value="${esc(v.n)}" autocomplete="off">
+ <label class="f" for="c_q">Cidade e estado (QTH)</label><input type="text" id="c_q" value="${esc(v.q)}" placeholder="Campinas, SP" autocomplete="off">
+ <label class="f" for="c_c">Classe</label><select id="c_c">${["Em estudo","Classe C","Classe B","Classe A"].map(o=>`<option ${o===v.c?"selected":""}>${o}</option>`).join("")}</select>
+ <label class="f">Bandas que você usa</label><div class="chips">${BANDS.map(b=>`<label class="chip"><input type="checkbox" name="b" value="${b}" ${v.b.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <label class="f">Modos</label><div class="chips">${MODES.map(b=>`<label class="chip"><input type="checkbox" name="m" value="${b}" ${v.m.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <p id="c_e" role="alert" style="color:var(--bd);margin:14px 0 0"></p>
+ <div class="row"><button class="btn" onclick="saveCad()">${g?"Entrar":"Salvar cadastro"}</button></div>
+ <p class="mu sm" style="margin-top:14px">Este cadastro é só do app. Ele não substitui a licença da estação junto à Anatel.</p>`;
+}
+
+function vSob(){
+ return `<h1>Sobre o projeto</h1>
+ <p class="mu">Obrigado por acessar, testar e acompanhar a <b>Estação Base</b>.</p>
+ <div class="card">
+   <h3>Agradecimento</h3>
+   <p class="mu" style="margin:0">Muito obrigado a cada operador, estudante, radioescuta e colega que testa as telas, aponta ajustes e fortalece a comunidade do radioamadorismo.</p>
+ </div>
+ <div class="card">
+   <h3>Projeto novo em desenvolvimento</h3>
+   <p class="mu" style="margin:0">Este é um projeto novo, construído por mim, <b>Felipe</b> (<b>PY2KBO</b>), em São Paulo, e ainda está em desenvolvimento. Novas melhorias, questões, ajustes no mapa e recursos entram aos poucos, então pequenas falhas podem acontecer no caminho.</p>
+ </div>
+ <div class="card">
+   <h3>Aviso importante</h3>
+   <p class="mu" style="margin:0">O app tem caráter educativo e comunitário. Para regras oficiais, exames, licenças e homologação de equipamentos, consulte sempre os canais oficiais da Anatel. 73!</p>
+ </div>`;
+}
+</script>
+<script src="mapa.js" onerror="window.__mapaLoadError=true"></script>
+<script>
+let tab="sim";
+
+function go(t){
+ if(window.MapaApp&&t!=="map"&&typeof window.MapaApp.destroy==="function"){
+   try{window.MapaApp.destroy()}catch(_){}
+ }
+ tab=t;render();window.scrollTo(0,0);
+}
+function isAuthenticated(){
+ if(!hasSupabaseConfig())return Boolean(LS.get("cad",null));
+ const s=getSbSession();
+ return Boolean(s&&s.access_token);
+}
+function render(){
+ try{
+   const authed=isAuthenticated();
+   if(!authed){
+     $("#app").innerHTML=vAuthGate();
+     $("#nav").innerHTML="";
+     return;
+   }
+   const cad=LS.get("cad",null);
+   if(!cad){
+     $("#app").innerHTML=vCad(true);
+     $("#nav").innerHTML="";
+     return;
+   }
+   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,sob:vSob};
+   const fn=views[tab]||vSim;
+   if(tab==="map"&&typeof vMap!=="function"){
+     $("#app").innerHTML=`<div class="card"><h3>Mapa</h3><p class="mu" style="margin:0">O ficheiro mapa.js não carregou ou tem erro de sintaxe. Verifique o mapa.js no repositório.</p></div>`;
+   }else{
+     $("#app").innerHTML=fn();
+   }
+   $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+   if(tab==="map"&&window.MapaApp&&typeof window.MapaApp.init==="function"){
+     try{window.MapaApp.init()}catch(_){}
+   }
+ }catch(err){
+   $("#app").innerHTML=`<div class="card"><h3>Erro ao carregar</h3><p class="mu" style="margin:0">${esc(err&&err.message?err.message:String(err))}</p></div>`;
+ }
+}
+(async function boot(){
+ try{
+   if(hasSupabaseConfig()&&getSbSession()?.access_token){
+     const p=await sbLoadProfile();
+     if(p)syncCadFromProfile(p);
+   }
+ }catch(_){}
+ render();
+})();
+</script>
+</body>
+</html>
