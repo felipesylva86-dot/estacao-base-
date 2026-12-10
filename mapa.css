@@ -1,0 +1,10 @@
+#mapBox{height:360px;width:100%;border-radius:14px;border:1px solid var(--ln);overflow:hidden;margin:12px 0;background:#0a1c42;z-index:1}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.badge.on{background:rgba(111,220,174,.18);color:var(--ok);border:1px solid var(--ok)}
+.badge.off{background:rgba(159,178,221,.15);color:var(--mu);border:1px solid var(--ln)}
+.st-pin{background:var(--s1);color:var(--ac);border:2px solid var(--ac);border-radius:8px;padding:2px 6px;font:700 12px "Bricolage Grotesque",sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.5);text-align:center}
+.st-pin.me{background:var(--ac);color:#08183a;border-color:#fff}
+.st-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.st-item:last-child{border-bottom:0;padding-bottom:0}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--s1);color:var(--tx);border:1px solid var(--ln)}
+.leaflet-popup-content{margin:10px 12px;font:14px/1.4 "IBM Plex Sans",sans-serif}
