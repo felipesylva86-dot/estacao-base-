@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estação Base: guia do radioamador</title>
-<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em azul marinho, pensado para o celular.">
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em azul marinho, pensado para o celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -51,7 +51,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <footer>Criado por Felipe, <b>PU2KBO</b>, São Paulo. 73!</footer>
 <nav id="nav" aria-label="Seções"></nav>
 <script>
-// Preencha SUPABASE_URL e SUPABASE_KEY se ainda não estiverem definidos no mapa.js
 const SUPABASE_URL = window.SUPABASE_URL || "https://wrxuzssnwqtojkrhjmji.supabase.co";
 const SUPABASE_KEY = window.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndyeHV6c3Nud3F0b2prcmhqbWppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDY2MDEsImV4cCI6MjExMjQ4MjYwMX0.Nma8WD5CR8nYXGqviZmkmQjkFhYI-9p_DzeREZW_WgU";
 
@@ -62,24 +61,11 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"]];
 let tab="sim",qz=null,authMode="login",authMsg="";
 
-function getSbSession(){
-  return LS.get("sb_auth_session",null);
-}
+function getSbSession(){return LS.get("sb_auth_session",null)}
+function hasSupabaseConfig(){const url=window.SUPABASE_URL||SUPABASE_URL;const key=window.SUPABASE_KEY||SUPABASE_KEY;return Boolean(url&&key)}
+function getSbConfig(){return{url:(window.SUPABASE_URL||SUPABASE_URL||"").replace(/\/$/,""),key:(window.SUPABASE_KEY||SUPABASE_KEY||"")}}
 
-function hasSupabaseConfig(){
-  const url=window.SUPABASE_URL||SUPABASE_URL;
-  const key=window.SUPABASE_KEY||SUPABASE_KEY;
-  return Boolean(url && key);
-}
-
-function getSbConfig(){
-  return {
-    url:(window.SUPABASE_URL||SUPABASE_URL||"").replace(/\/$/,""),
-    key:(window.SUPABASE_KEY||SUPABASE_KEY||"")
-  };
-}
-
-function syncCadFromProfile(profile, fallbackEmail=""){
+function syncCadFromProfile(profile,fallbackEmail=""){
   if(!profile)return;
   const cadAtual=LS.get("cad",null)||{};
   const bands=Array.isArray(profile.bands)?profile.bands:(cadAtual.b||[]);
@@ -100,51 +86,28 @@ async function sbSignUp({email,password,username,callsign="",operatorName="",lic
   if(!url||!key)throw new Error("Configure SUPABASE_URL e SUPABASE_KEY para autenticar.");
   const cleanUser=username.trim().toLowerCase();
   const cleanEmail=email.trim();
-
+  const cs=callsign.trim().toUpperCase();
   const res=await fetch(`${url}/auth/v1/signup`,{
     method:"POST",
     headers:{"apikey":key,"Content-Type":"application/json"},
-    body:JSON.stringify({email:cleanEmail,password,data:{username:cleanUser}})
+    body:JSON.stringify({email:cleanEmail,password,data:{username:cleanUser,callsign:cs,qth:qth.trim()}})
   });
   const data=await res.json();
   if(!res.ok)throw new Error(data.msg||data.error_description||"Erro ao criar conta.");
-
   const session=data.session||null;
-  if(session && session.access_token){
+  if(session&&session.access_token){
     LS.set("sb_auth_session",session);
+    const prof={id:session.user.id,email:cleanEmail,username:cleanUser,callsign:cs,operator_name:operatorName.trim()||cleanUser,license_class:licenseClass,qth:qth.trim(),bands};
     const profRes=await fetch(`${url}/rest/v1/profiles`,{
       method:"POST",
-      headers:{
-        "apikey":key,
-        "Authorization":`Bearer ${session.access_token}`,
-        "Content-Type":"application/json",
-        "Prefer":"resolution=merge-duplicates"
-      },
-      body:JSON.stringify({
-        id:session.user.id,
-        email:cleanEmail,
-        username:cleanUser,
-        callsign:callsign.trim().toUpperCase(),
-        operator_name:operatorName.trim()||cleanUser,
-        license_class:licenseClass,
-        qth:qth.trim(),
-        bands
-      })
+      headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
+      body:JSON.stringify(prof)
     });
     if(!profRes.ok){
       const errProf=await profRes.json().catch(()=>({}));
       throw new Error(errProf.message||"Conta criada, mas falhou ao salvar o perfil.");
     }
-    syncCadFromProfile({
-      id:session.user.id,
-      email:cleanEmail,
-      username:cleanUser,
-      callsign:callsign.trim().toUpperCase(),
-      operator_name:operatorName.trim()||cleanUser,
-      license_class:licenseClass,
-      qth:qth.trim(),
-      bands
-    },cleanEmail);
+    syncCadFromProfile(prof,cleanEmail);
   }
   return data;
 }
@@ -163,9 +126,11 @@ async function sbSignIn({email,password}){
   LS.set("sb_auth_session",data);
   const perfil=await sbLoadProfile(data);
   if(perfil)syncCadFromProfile(perfil,cleanEmail);
-  else if(!LS.get("cad",null)){
-    const fallbackName=(data.user?.user_metadata?.username)||cleanEmail.split("@")[0]||"Operador";
-    LS.set("cad",{cs:"",n:fallbackName,q:"",c:"Em estudo",b:[],m:[],email:cleanEmail});
+  else{
+    const md=data.user?.user_metadata||{};
+    const cad=LS.get("cad",null)||{cs:md.callsign||"",n:md.username||cleanEmail.split("@")[0]||"Operador",q:md.qth||"",c:"Em estudo",b:[],m:[],username:md.username||"",email:cleanEmail};
+    LS.set("cad",cad);
+    try{await sbSaveProfile(cad)}catch(_){}
   }
   return data;
 }
@@ -174,10 +139,7 @@ async function sbLoadProfile(sessionOverride=null){
   const session=sessionOverride||getSbSession();
   const {url,key}=getSbConfig();
   if(!session?.access_token||!session?.user?.id||!url||!key)return null;
-  const res=await fetch(
-    `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`,
-    {headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`}}
-  );
+  const res=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`,{headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`}});
   const rows=await res.json();
   if(!res.ok||!Array.isArray(rows)||!rows.length)return null;
   return rows[0];
@@ -191,22 +153,8 @@ async function sbSaveProfile(cadObj){
   const email=cadObj.email||session.user.email||"";
   await fetch(`${url}/rest/v1/profiles`,{
     method:"POST",
-    headers:{
-      "apikey":key,
-      "Authorization":`Bearer ${session.access_token}`,
-      "Content-Type":"application/json",
-      "Prefer":"resolution=merge-duplicates"
-    },
-    body:JSON.stringify({
-      id:session.user.id,
-      email,
-      username,
-      callsign:cadObj.cs||"",
-      operator_name:cadObj.n||username,
-      license_class:cadObj.c||"Em estudo",
-      qth:cadObj.q||"",
-      bands:cadObj.b||[]
-    })
+    headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
+    body:JSON.stringify({id:session.user.id,email,username,callsign:cadObj.cs||"",operator_name:cadObj.n||username,license_class:cadObj.c||"Em estudo",qth:cadObj.q||"",bands:cadObj.b||[]})
   });
 }
 
@@ -218,53 +166,50 @@ function sbSignOut(){
   render();
 }
 
-function setAuthMode(m){
-  authMode=m;
-  authMsg="";
-  render();
+function setAuthMode(m){authMode=m;authMsg="";render()}
+
+// Mostra a mensagem sem redesenhar a tela, para não apagar o que a pessoa digitou
+function setMsg(m,ok){
+  authMsg=m;
+  const e=$("#auth_err");
+  if(e){e.textContent=m;e.style.color=ok?"var(--ok)":"var(--bd)"}
 }
 
 async function handleAuthLogin(e){
   e.preventDefault();
-  authMsg="Entrando...";
-  render();
+  const email=$("#auth_l_email").value,password=$("#auth_l_pass").value;
+  setMsg("Entrando...",true);
   try{
-    await sbSignIn({
-      email:$("#auth_l_email").value,
-      password:$("#auth_l_pass").value
-    });
+    await sbSignIn({email,password});
     authMsg="";
-    if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
+    if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
     render();
   }catch(err){
-    authMsg=err.message||"Erro ao entrar.";
-    render();
+    setMsg(err.message||"Erro ao entrar.",false);
   }
 }
 
 async function handleAuthSignUp(e){
   e.preventDefault();
-  authMsg="Criando conta...";
-  render();
+  const v={
+    username:$("#auth_s_user").value,
+    email:$("#auth_s_email").value,
+    password:$("#auth_s_pass").value,
+    callsign:$("#auth_s_cs").value,
+    qth:$("#auth_s_qth").value
+  };
+  setMsg("Criando conta...",true);
   try{
-    const res=await sbSignUp({
-      username:$("#auth_s_user").value,
-      email:$("#auth_s_email").value,
-      password:$("#auth_s_pass").value,
-      callsign:$("#auth_s_cs").value,
-      qth:$("#auth_s_qth").value
-    });
+    const res=await sbSignUp(v);
     if(res.session){
       authMsg="";
-      if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
+      if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
       render();
     }else{
-      authMsg="Conta criada! Confirme o link enviado para o seu e-mail antes de entrar.";
-      render();
+      setMsg("Conta criada! Confirme o link enviado para o seu e-mail antes de entrar.",true);
     }
   }catch(err){
-    authMsg=err.message||"Erro ao criar conta.";
-    render();
+    setMsg(err.message||"Erro ao criar conta.",false);
   }
 }
 
@@ -399,24 +344,16 @@ async function saveCad(){
  if(cs&&!/^(P[P-Y]|Z[V-Z])\d[A-Z]{1,4}$/.test(cs)){e.textContent="Indicativo inválido. Use um formato brasileiro, como PY2ABC, ou deixe em branco se ainda não tem.";return}
  const g=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
  const cadAtual=LS.get("cad",null)||{};
- const novoCad={
-   ...cadAtual,
-   cs,
-   n:nm,
-   q:$("#c_q").value.trim(),
-   c:$("#c_c").value,
-   b:g("b"),
-   m:g("m")
- };
+ const novoCad={...cadAtual,cs,n:nm,q:$("#c_q").value.trim(),c:$("#c_c").value,b:g("b"),m:g("m")};
  LS.set("cad",novoCad);
  LS.set("edit",false);
  try{await sbSaveProfile(novoCad)}catch(_){}
- if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
+ if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
  render();
 }
 function editCad(){LS.set("edit",true);render()}
 function delCad(){
- if(window.MapaApp && window.MapaApp.onCadDeleted) window.MapaApp.onCadDeleted();
+ if(window.MapaApp&&window.MapaApp.onCadDeleted)window.MapaApp.onCadDeleted();
  sbSignOut();
 }
 function vCad(g){
@@ -443,13 +380,13 @@ function vCad(g){
 <script src="mapa.js"></script>
 <script>
 function go(t){
- if(window.MapaApp && t!=="map") window.MapaApp.destroy();
+ if(window.MapaApp&&t!=="map")window.MapaApp.destroy();
  tab=t;render();window.scrollTo(0,0);
 }
 function isAuthenticated(){
- if(!hasSupabaseConfig()) return Boolean(LS.get("cad",null));
+ if(!hasSupabaseConfig())return Boolean(LS.get("cad",null));
  const s=getSbSession();
- return Boolean(s && s.access_token);
+ return Boolean(s&&s.access_token);
 }
 function render(){
  const authed=isAuthenticated();
@@ -466,10 +403,10 @@ function render(){
  }
  $("#app").innerHTML=({sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad})[tab]();
  $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
- if(tab==="map" && window.MapaApp) window.MapaApp.init();
+ if(tab==="map"&&window.MapaApp)window.MapaApp.init();
 }
 (async function boot(){
- if(hasSupabaseConfig() && getSbSession()?.access_token){
+ if(hasSupabaseConfig()&&getSbSession()?.access_token){
    try{
      const p=await sbLoadProfile();
      if(p)syncCadFromProfile(p);
