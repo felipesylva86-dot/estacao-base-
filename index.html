@@ -26,7 +26,7 @@ p{margin:0 0 .8em}.mu{color:var(--mu)}.sm{font-size:14px}
 .opt{display:block;width:100%;text-align:left;background:var(--s1);border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:14px;margin:0 0 10px;font:inherit;cursor:pointer}
 .opt.ok{border-color:var(--ok);background:#0f3a46}.opt.bad{border-color:var(--bd);background:#3a2148}
 .bar{height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin:6px 0 16px}.bar i{display:block;height:100%;background:var(--ac)}
-input[type=text],select{width:100%;background:var(--s1);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:12px;font:inherit}
+input[type=text],input[type=email],input[type=password],select{width:100%;background:var(--s1);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:12px;font:inherit}
 label.f{display:block;margin:14px 0 5px;color:var(--mu);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:7px 12px;font-size:14px}
@@ -51,12 +51,258 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <footer>Criado por Felipe, <b>PU2KBO</b>, São Paulo. 73!</footer>
 <nav id="nav" aria-label="Seções"></nav>
 <script>
+// Preencha SUPABASE_URL e SUPABASE_KEY se ainda não estiverem definidos no mapa.js
+const SUPABASE_URL = window.SUPABASE_URL || "https://wrxuzssnwqtojkrhjmji.supabase.co";
+const SUPABASE_KEY = window.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndyeHV6c3Nud3F0b2prcmhqbWppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDY2MDEsImV4cCI6MjExMjQ4MjYwMX0.Nma8WD5CR8nYXGqviZmkmQjkFhYI-9p_DzeREZW_WgU";
+
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"]];
-let tab="sim",qz=null;
+let tab="sim",qz=null,authMode="login",authMsg="";
+
+function getSbSession(){
+  return LS.get("sb_auth_session",null);
+}
+
+function hasSupabaseConfig(){
+  const url=window.SUPABASE_URL||SUPABASE_URL;
+  const key=window.SUPABASE_KEY||SUPABASE_KEY;
+  return Boolean(url && key);
+}
+
+function getSbConfig(){
+  return {
+    url:(window.SUPABASE_URL||SUPABASE_URL||"").replace(/\/$/,""),
+    key:(window.SUPABASE_KEY||SUPABASE_KEY||"")
+  };
+}
+
+function syncCadFromProfile(profile, fallbackEmail=""){
+  if(!profile)return;
+  const cadAtual=LS.get("cad",null)||{};
+  const bands=Array.isArray(profile.bands)?profile.bands:(cadAtual.b||[]);
+  LS.set("cad",{
+    cs:profile.callsign||cadAtual.cs||"",
+    n:profile.operator_name||profile.username||cadAtual.n||"",
+    q:profile.qth||cadAtual.q||"",
+    c:profile.license_class||cadAtual.c||"Em estudo",
+    b:bands,
+    m:cadAtual.m||[],
+    username:profile.username||cadAtual.username||"",
+    email:profile.email||fallbackEmail||cadAtual.email||""
+  });
+}
+
+async function sbSignUp({email,password,username,callsign="",operatorName="",licenseClass="Em estudo",qth="",bands=[]}){
+  const {url,key}=getSbConfig();
+  if(!url||!key)throw new Error("Configure SUPABASE_URL e SUPABASE_KEY para autenticar.");
+  const cleanUser=username.trim().toLowerCase();
+  const cleanEmail=email.trim();
+
+  const res=await fetch(`${url}/auth/v1/signup`,{
+    method:"POST",
+    headers:{"apikey":key,"Content-Type":"application/json"},
+    body:JSON.stringify({email:cleanEmail,password,data:{username:cleanUser}})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.msg||data.error_description||"Erro ao criar conta.");
+
+  const session=data.session||null;
+  if(session && session.access_token){
+    LS.set("sb_auth_session",session);
+    const profRes=await fetch(`${url}/rest/v1/profiles`,{
+      method:"POST",
+      headers:{
+        "apikey":key,
+        "Authorization":`Bearer ${session.access_token}`,
+        "Content-Type":"application/json",
+        "Prefer":"resolution=merge-duplicates"
+      },
+      body:JSON.stringify({
+        id:session.user.id,
+        email:cleanEmail,
+        username:cleanUser,
+        callsign:callsign.trim().toUpperCase(),
+        operator_name:operatorName.trim()||cleanUser,
+        license_class:licenseClass,
+        qth:qth.trim(),
+        bands
+      })
+    });
+    if(!profRes.ok){
+      const errProf=await profRes.json().catch(()=>({}));
+      throw new Error(errProf.message||"Conta criada, mas falhou ao salvar o perfil.");
+    }
+    syncCadFromProfile({
+      id:session.user.id,
+      email:cleanEmail,
+      username:cleanUser,
+      callsign:callsign.trim().toUpperCase(),
+      operator_name:operatorName.trim()||cleanUser,
+      license_class:licenseClass,
+      qth:qth.trim(),
+      bands
+    },cleanEmail);
+  }
+  return data;
+}
+
+async function sbSignIn({email,password}){
+  const {url,key}=getSbConfig();
+  if(!url||!key)throw new Error("Configure SUPABASE_URL e SUPABASE_KEY para autenticar.");
+  const cleanEmail=email.trim();
+  const res=await fetch(`${url}/auth/v1/token?grant_type=password`,{
+    method:"POST",
+    headers:{"apikey":key,"Content-Type":"application/json"},
+    body:JSON.stringify({email:cleanEmail,password})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.msg||data.error_description||"E-mail ou senha inválidos.");
+  LS.set("sb_auth_session",data);
+  const perfil=await sbLoadProfile(data);
+  if(perfil)syncCadFromProfile(perfil,cleanEmail);
+  else if(!LS.get("cad",null)){
+    const fallbackName=(data.user?.user_metadata?.username)||cleanEmail.split("@")[0]||"Operador";
+    LS.set("cad",{cs:"",n:fallbackName,q:"",c:"Em estudo",b:[],m:[],email:cleanEmail});
+  }
+  return data;
+}
+
+async function sbLoadProfile(sessionOverride=null){
+  const session=sessionOverride||getSbSession();
+  const {url,key}=getSbConfig();
+  if(!session?.access_token||!session?.user?.id||!url||!key)return null;
+  const res=await fetch(
+    `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`,
+    {headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`}}
+  );
+  const rows=await res.json();
+  if(!res.ok||!Array.isArray(rows)||!rows.length)return null;
+  return rows[0];
+}
+
+async function sbSaveProfile(cadObj){
+  const session=getSbSession();
+  const {url,key}=getSbConfig();
+  if(!session?.access_token||!session?.user?.id||!url||!key)return;
+  const username=(cadObj.username||session.user.user_metadata?.username||(cadObj.n||"operador").toLowerCase().replace(/[^a-z0-9_]/g,"")).slice(0,30)||"operador";
+  const email=cadObj.email||session.user.email||"";
+  await fetch(`${url}/rest/v1/profiles`,{
+    method:"POST",
+    headers:{
+      "apikey":key,
+      "Authorization":`Bearer ${session.access_token}`,
+      "Content-Type":"application/json",
+      "Prefer":"resolution=merge-duplicates"
+    },
+    body:JSON.stringify({
+      id:session.user.id,
+      email,
+      username,
+      callsign:cadObj.cs||"",
+      operator_name:cadObj.n||username,
+      license_class:cadObj.c||"Em estudo",
+      qth:cadObj.q||"",
+      bands:cadObj.b||[]
+    })
+  });
+}
+
+function sbSignOut(){
+  LS.set("sb_auth_session",null);
+  LS.set("cad",null);
+  LS.set("edit",false);
+  authMsg="";
+  render();
+}
+
+function setAuthMode(m){
+  authMode=m;
+  authMsg="";
+  render();
+}
+
+async function handleAuthLogin(e){
+  e.preventDefault();
+  authMsg="Entrando...";
+  render();
+  try{
+    await sbSignIn({
+      email:$("#auth_l_email").value,
+      password:$("#auth_l_pass").value
+    });
+    authMsg="";
+    if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
+    render();
+  }catch(err){
+    authMsg=err.message||"Erro ao entrar.";
+    render();
+  }
+}
+
+async function handleAuthSignUp(e){
+  e.preventDefault();
+  authMsg="Criando conta...";
+  render();
+  try{
+    const res=await sbSignUp({
+      username:$("#auth_s_user").value,
+      email:$("#auth_s_email").value,
+      password:$("#auth_s_pass").value,
+      callsign:$("#auth_s_cs").value,
+      qth:$("#auth_s_qth").value
+    });
+    if(res.session){
+      authMsg="";
+      if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
+      render();
+    }else{
+      authMsg="Conta criada! Confirme o link enviado para o seu e-mail antes de entrar.";
+      render();
+    }
+  }catch(err){
+    authMsg=err.message||"Erro ao criar conta.";
+    render();
+  }
+}
+
+function vAuthGate(){
+  const isLogin=authMode==="login";
+  return `<h1>Estação Base</h1>
+  <p class="mu">Entre com e-mail e senha ou crie sua conta com nome de usuário.</p>
+  <div class="card">
+    <div class="row" style="margin-top:0;margin-bottom:14px">
+      <button type="button" class="btn ${isLogin?"":"alt"}" onclick="setAuthMode('login')">Entrar</button>
+      <button type="button" class="btn ${!isLogin?"":"alt"}" onclick="setAuthMode('signup')">Criar conta</button>
+    </div>
+    ${isLogin?`
+      <form onsubmit="handleAuthLogin(event)">
+        <label class="f" for="auth_l_email">E-mail</label>
+        <input type="email" id="auth_l_email" required autocomplete="email" placeholder="seu@email.com">
+        <label class="f" for="auth_l_pass">Senha</label>
+        <input type="password" id="auth_l_pass" required autocomplete="current-password" placeholder="Sua senha">
+        <div class="row"><button type="submit" class="btn">Entrar</button></div>
+      </form>
+    `:`
+      <form onsubmit="handleAuthSignUp(event)">
+        <label class="f" for="auth_s_user">Nome de usuário (obrigatório)</label>
+        <input type="text" id="auth_s_user" required autocomplete="username" placeholder="ex.: felipao">
+        <label class="f" for="auth_s_email">E-mail (obrigatório)</label>
+        <input type="email" id="auth_s_email" required autocomplete="email" placeholder="seu@email.com">
+        <label class="f" for="auth_s_pass">Senha (mín. 6 caracteres)</label>
+        <input type="password" id="auth_s_pass" required minlength="6" autocomplete="new-password" placeholder="Crie uma senha">
+        <label class="f" for="auth_s_cs">Indicativo (opcional)</label>
+        <input type="text" id="auth_s_cs" placeholder="PU2KBO" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()">
+        <label class="f" for="auth_s_qth">Cidade e estado / QTH (opcional)</label>
+        <input type="text" id="auth_s_qth" placeholder="Franco da Rocha, SP">
+        <div class="row"><button type="submit" class="btn">Cadastrar</button></div>
+      </form>
+    `}
+    <p id="auth_err" role="alert" style="color:${authMsg.includes("Confirme")?"var(--ok)":"var(--bd)"};margin:12px 0 0">${esc(authMsg)}</p>
+  </div>`;
+}
 
 const Q=[
 ["O que significa o código Q “QTH”?",["Minha localização é…","Há interferência","Mudar de frequência","Confirmo o recebimento"],0,"QTH informa a localização da estação. É comum trocar o QTH com o outro operador durante o QSO."],
@@ -147,20 +393,31 @@ function vHom(){
 }
 
 const BANDS=["80 m","40 m","20 m","15 m","10 m","2 m","70 cm"],MODES=["SSB","CW","FM","Digital"];
-function saveCad(){
+async function saveCad(){
  const cs=$("#c_cs").value.toUpperCase().replace(/\s/g,""),e=$("#c_e"),nm=$("#c_n").value.trim();
  if(!nm){e.textContent="Escreva seu nome para continuar.";return}
  if(cs&&!/^(P[P-Y]|Z[V-Z])\d[A-Z]{1,4}$/.test(cs)){e.textContent="Indicativo inválido. Use um formato brasileiro, como PY2ABC, ou deixe em branco se ainda não tem.";return}
  const g=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
- LS.set("cad",{cs,n:$("#c_n").value.trim(),q:$("#c_q").value.trim(),c:$("#c_c").value,b:g("b"),m:g("m")});
+ const cadAtual=LS.get("cad",null)||{};
+ const novoCad={
+   ...cadAtual,
+   cs,
+   n:nm,
+   q:$("#c_q").value.trim(),
+   c:$("#c_c").value,
+   b:g("b"),
+   m:g("m")
+ };
+ LS.set("cad",novoCad);
  LS.set("edit",false);
+ try{await sbSaveProfile(novoCad)}catch(_){}
  if(window.MapaApp && window.MapaApp.onCadSaved) window.MapaApp.onCadSaved();
  render();
 }
 function editCad(){LS.set("edit",true);render()}
 function delCad(){
  if(window.MapaApp && window.MapaApp.onCadDeleted) window.MapaApp.onCadDeleted();
- LS.set("cad",null);LS.set("edit",false);render();
+ sbSignOut();
 }
 function vCad(g){
  const c=LS.get("cad",null),ed=LS.get("edit",false);
@@ -168,8 +425,8 @@ function vCad(g){
  <div class="qsl"><div class="mu sm">Estação de</div><div class="cs"${c.cs?'':' style="font-size:28px"'}>${esc(c.cs||"Sem indicativo")}</div>
  <p style="margin:0 0 4px"><b>${esc(c.n||"Operador")}</b>${c.q?`, ${esc(c.q)}`:""}</p><p class="mu sm" style="margin:0 0 4px">${esc(c.c)}</p>
  <p class="mu sm" style="margin:0 0 10px">${[...c.b,...c.m].map(esc).join(", ")||"Bandas e modos ainda não informados"}</p><p style="margin:0;color:var(--ac)">73!</p></div>
- <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Apagar cadastro</button></div>
- <p class="mu sm" style="margin-top:14px">Os dados ficam só no seu navegador, exceto se você ativar o GPS na aba Mapa.</p>`;
+ <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Sair</button></div>
+ <p class="mu sm" style="margin-top:14px">Os dados ficam no seu aparelho e sincronizam com seu perfil autenticado quando configurado.</p>`;
  const v=c||{cs:"",n:"",q:"",c:"Em estudo",b:[],m:[]};
  return `<h1>${g?"Bem-vindo à Estação Base":"Cadastro do indicativo"}</h1><p class="mu">${g?"Faça seu cadastro para entrar. ":""}Só o nome é obrigatório. Se você já tem indicativo, coloque aqui. Se não tem, deixe em branco.</p>
  <label class="f" for="c_cs">Indicativo (opcional)</label><input type="text" id="c_cs" value="${esc(v.cs)}" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="this.value=this.value.toUpperCase()">
@@ -189,13 +446,37 @@ function go(t){
  if(window.MapaApp && t!=="map") window.MapaApp.destroy();
  tab=t;render();window.scrollTo(0,0);
 }
-function render(){
- const gate=!LS.get("cad",null);
- $("#app").innerHTML=gate?vCad(true):({sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad})[tab]();
- $("#nav").innerHTML=gate?"":TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
- if(!gate && tab==="map" && window.MapaApp) window.MapaApp.init();
+function isAuthenticated(){
+ if(!hasSupabaseConfig()) return Boolean(LS.get("cad",null));
+ const s=getSbSession();
+ return Boolean(s && s.access_token);
 }
-render();
+function render(){
+ const authed=isAuthenticated();
+ if(!authed){
+   $("#app").innerHTML=vAuthGate();
+   $("#nav").innerHTML="";
+   return;
+ }
+ const cad=LS.get("cad",null);
+ if(!cad){
+   $("#app").innerHTML=vCad(true);
+   $("#nav").innerHTML="";
+   return;
+ }
+ $("#app").innerHTML=({sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad})[tab]();
+ $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+ if(tab==="map" && window.MapaApp) window.MapaApp.init();
+}
+(async function boot(){
+ if(hasSupabaseConfig() && getSbSession()?.access_token){
+   try{
+     const p=await sbLoadProfile();
+     if(p)syncCadFromProfile(p);
+   }catch(_){}
+ }
+ render();
+})();
 </script>
 </body>
 </html>
