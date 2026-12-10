@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estação Base: guia do radioamador</title>
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em azul marinho, pensado para o celular.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#08183a;--s1:#0e2352;--s2:#152e68;--ln:#2b4686;--tx:#eaf0ff;--mu:#9fb2dd;--ac:#ffc857;--ok:#6fdcae;--bd:#ff9a9a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;padding-bottom:76px}
+main{max-width:640px;margin:0 auto;padding:22px 18px}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;line-height:1.15;margin:0 0 .45em}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:17px}
+p{margin:0 0 .8em}.mu{color:var(--mu)}.sm{font-size:14px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:16px;margin:0 0 12px}
+.btn{display:inline-block;background:var(--ac);color:#08183a;border:0;border-radius:10px;padding:13px 18px;font:600 16px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.alt{background:var(--s2);color:var(--tx);border:1px solid var(--ln)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.opt{display:block;width:100%;text-align:left;background:var(--s1);border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:14px;margin:0 0 10px;font:inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:#0f3a46}.opt.bad{border-color:var(--bd);background:#3a2148}
+.bar{height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin:6px 0 16px}.bar i{display:block;height:100%;background:var(--ac)}
+input[type=text],select{width:100%;background:var(--s1);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:12px;font:inherit}
+label.f{display:block;margin:14px 0 5px;color:var(--mu);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:7px 12px;font-size:14px}
+.chip input{accent-color:#ffc857}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step input{width:22px;height:22px;margin-top:3px;accent-color:#ffc857;flex:none}
+.step.done h3{text-decoration:line-through;color:var(--mu)}
+.qsl{background:linear-gradient(160deg,#17327f,#0b1d49);border:1px solid var(--ac);border-radius:6px;padding:20px;margin:0 0 14px;box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--ln)}
+.qsl .cs{font:700 48px/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ac);letter-spacing:.02em;margin:6px 0 10px}
+.res{min-height:20px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--ln);padding:8px 6px;text-align:left}
+a{color:var(--ac)}
+footer{max-width:640px;margin:0 auto;padding:6px 18px 22px;text-align:center;color:var(--mu);font-size:14px}footer b{color:var(--ac);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px;letter-spacing:.02em}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--s1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;border:0;border-top:3px solid transparent;margin-top:-1px;color:var(--mu);font:inherit;font-size:12.5px;padding:13px 2px 12px;cursor:pointer}
+nav button[aria-current=true]{color:var(--ac);border-top-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<footer>Criado por Felipe, <b>PU2KBO</b>, São Paulo. 73!</footer>
+<nav id="nav" aria-label="Seções"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const TABS=[["sim","Simulado"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"]];
+let tab="sim",qz=null;
+
+const Q=[
+["O que significa o código Q “QTH”?",["Minha localização é…","Há interferência","Mudar de frequência","Confirmo o recebimento"],0,"QTH informa a localização da estação. É comum trocar o QTH com o outro operador durante o QSO."],
+["O código Q “QRM” indica…",["Interferência de outras estações","Ruído atmosférico","Reduzir a potência","Aguarde um instante"],0,"QRM é interferência causada por outras estações. O ruído natural, como a estática, é QRN."],
+["“QSY” é usado para…",["Mudar de frequência","Repetir a mensagem","Informar o nome","Encerrar o contato"],0,"QSY significa mudar de frequência, por exemplo quando dois operadores saem de uma frequência ocupada."],
+["“QRP” significa operar com…",["Baixa potência","Alta potência","Antena direcional","Frequência fixa"],0,"QRP é operação em baixa potência, bem popular entre quem gosta de desafio."],
+["O que quer dizer “73” no radioamadorismo?",["Cumprimentos, saudações","Chamada geral","Sinal fraco","Estou com pressa"],0,"73 é a despedida tradicional no fim do QSO."],
+["Uma chamada “CQ” serve para…",["Chamar qualquer estação","Pedir socorro","Encerrar a transmissão","Trocar de banda"],0,"CQ é a chamada geral: o operador convida qualquer estação a responder."],
+["Como se soletra “PY” no alfabeto fonético?",["Papa Yankee","Pedro Yago","Paris York","Papa Zulu"],0,"P é Papa e Y é Yankee. Vale decorar o alfabeto fonético completo para os QSOs."],
+["Qual é o comprimento de onda aproximado de 7 MHz?",["42,9 m","4,29 m","429 m","2,1 m"],0,"λ ≈ 300 ÷ f(MHz) = 300 ÷ 7 ≈ 42,9 m."],
+["Qual o comprimento aproximado de um dipolo de meia onda para 14 MHz?",["10,2 m","5,1 m","20,4 m","2,5 m"],0,"Dipolo de meia onda ≈ 142,5 ÷ f(MHz) = 142,5 ÷ 14 ≈ 10,2 m. Na prática, o valor é ajustado com a antena montada."],
+["Uma tensão de 12 V sobre um resistor de 4 Ω produz qual corrente?",["3 A","48 A","0,33 A","8 A"],0,"Pela lei de Ohm, I = V ÷ R = 12 ÷ 4 = 3 A."],
+["Com 12 V e 5 A, qual é a potência?",["60 W","7 W","2,4 W","17 W"],0,"P = V × I = 12 × 5 = 60 W."],
+["O que é SSB?",["Banda lateral única","Sinal sem ruído","Sistema de segurança básica","Sincronismo de sinal"],0,"SSB (single sideband) é um modo de voz muito usado em HF por aproveitar bem a potência e o espaço no espectro."],
+["CW é a sigla para…",["Telegrafia em código Morse","Voz com filtro","Transmissão de imagens","Texto digital"],0,"CW (onda contínua) transmite código Morse ligando e desligando o sinal."],
+["Na modulação FM, o que varia?",["A frequência da portadora","A amplitude da portadora","A fase do microfone","A potência da fonte"],0,"Em FM a informação vai na variação da frequência da portadora. Em AM, na amplitude."]
+];
+
+function startQ(){qz={l:shuf(Q).slice(0,10).map(q=>({q:q[0],o:shuf(q[1].map((t,k)=>[t,k===q[2]])),e:q[3]})),i:0,s:0,sel:null};render()}
+function pick(k){if(qz.sel!==null)return;qz.sel=k;if(qz.l[qz.i].o[k][1])qz.s++;render()}
+function nextQ(){if(qz.i+1>=qz.l.length){const st=LS.get("st",{runs:0,best:0});st.runs++;st.best=Math.max(st.best,qz.s);LS.set("st",st);qz.done=true}else{qz.i++;qz.sel=null}render()}
+function quitQ(){qz=null;render()}
+
+function vSim(){
+ const st=LS.get("st",{runs:0,best:0});
+ if(!qz)return `<h1>Simulado</h1><p class="mu">Dez questões por rodada, com a explicação de cada resposta. Banco inicial de exemplo, feito para ser ampliado.</p>
+ <div class="card"><h3>Seu histórico</h3><p class="mu" style="margin:0">${st.runs?`${st.runs} simulado${st.runs>1?"s":""} feito${st.runs>1?"s":""}. Melhor nota: ${st.best} de 10.`:"Você ainda não fez nenhum simulado."}</p></div>
+ <button class="btn" onclick="startQ()">Começar simulado</button>`;
+ if(qz.done)return `<h1>Resultado</h1><div class="card"><h2 style="font-size:44px;color:var(--ac)">${qz.s} de ${qz.l.length}</h2><p class="mu" style="margin:0">${qz.s>=7?"Boa! Você acertou a maior parte. Continue treinando para manter o ritmo.":"Vale revisar as explicações e tentar outra rodada. Cada rodada sorteia questões diferentes."}</p></div>
+ <div class="row"><button class="btn" onclick="startQ()">Refazer</button><button class="btn alt" onclick="quitQ()">Voltar</button></div>`;
+ const q=qz.l[qz.i],a=qz.sel!==null;
+ return `<p class="mu sm">Questão ${qz.i+1} de ${qz.l.length}</p><div class="bar"><i style="width:${(qz.i+(a?1:0))/qz.l.length*100}%"></i></div>
+ <h2>${esc(q.q)}</h2>
+ ${q.o.map((o,k)=>`<button class="opt ${a?(o[1]?"ok":(k===qz.sel?"bad":"")):""}" onclick="pick(${k})">${esc(o[0])}</button>`).join("")}
+ ${a?`<div class="card"><h3>${q.o[qz.sel][1]?"Resposta certa":"Não foi dessa vez"}</h3><p class="mu" style="margin:0">${esc(q.e)}</p></div><button class="btn" onclick="nextQ()">${qz.i+1>=qz.l.length?"Ver resultado":"Próxima questão"}</button>`:""}`;
+}
+
+const STEPS=[
+["Entenda as classes","O serviço de radioamador tem classes (A, B e C) com privilégios diferentes. Veja o que cada uma permite antes de escolher."],
+["Estude o conteúdo da prova","Legislação, ética operacional, eletricidade, eletrônica, antenas e propagação. Confira o conteúdo programático vigente."],
+["Faça simulados","Treine com o simulado do app até ter confiança nas questões de legislação, que costumam reprovar mais."],
+["Inscreva-se no exame","Siga as orientações e prazos oficiais do órgão regulador. Os procedimentos mudam, então confirme no site da Anatel."],
+["Faça a prova","Leve os documentos exigidos e chegue com antecedência."],
+["Peça a licença da estação","Depois da aprovação, solicite a outorga e o licenciamento da estação conforme as regras vigentes."],
+["Receba seu indicativo","Com a licença, você passa a usar seu indicativo no ar. Cadastre-o na aba Cadastro."],
+["Se o rádio for importado, verifique a homologação","Veja a aba Homologação antes de comprar ou usar um equipamento."],
+["Faça seus primeiros contatos","Comece com uma chamada CQ e um QSO simples: indicativo, relatório de sinal, QTH, nome e 73."]
+];
+function tog(i){const t=LS.get("tri",{});t[i]=!t[i];LS.set("tri",t);render()}
+function vTri(){
+ const t=LS.get("tri",{}),n=STEPS.filter((_,i)=>t[i]).length;
+ return `<h1>Trilha até o indicativo</h1><p class="mu">Marque cada etapa conforme avançar. Seu progresso fica salvo neste aparelho.</p>
+ <p class="sm" style="margin:0">${n} de ${STEPS.length} etapas</p><div class="bar"><i style="width:${n/STEPS.length*100}%"></i></div>
+ ${STEPS.map((s,i)=>`<div class="card step ${t[i]?"done":""}"><input type="checkbox" id="s${i}" ${t[i]?"checked":""} onchange="tog(${i})"><label for="s${i}"><h3>${s[0]}</h3><p class="mu sm" style="margin:0">${s[1]}</p></label></div>`).join("")}
+ <p class="mu sm">Conteúdo educativo. Confira sempre a norma vigente no <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const AREAS={0:"Ilhas oceânicas (Fernando de Noronha, Trindade, São Pedro e São Paulo)",1:"RJ e ES",2:"SP",3:"RS",4:"MG",5:"PR e SC",6:"BA e SE",7:"AL, CE, PB, PE, PI e RN",8:"AC, AM, AP, MA, PA, RO e RR",9:"DF, GO, MS, MT e TO"};
+function lookup(v){
+ v=v.toUpperCase().replace(/\s/g,"");const r=$("#res");if(!v){r.innerHTML="";return}
+ const m=/^([A-Z]{1,2})(\d)([A-Z]{1,4})$/.exec(v);
+ if(!m){r.innerHTML=`<p class="mu">Formato esperado: prefixo, número e sufixo, como PY2ABC.</p>`;return}
+ const br=/^(P[PQRSTUVWXY]|Z[V-Z])$/.test(m[1]);
+ r.innerHTML=`<div class="card"><h2 style="color:var(--ac)">${m[1]}${m[2]}${m[3]}</h2>
+ ${br?`<p style="margin:0 0 6px"><b>Prefixo ${m[1]}:</b> Brasil</p><p style="margin:0 0 6px"><b>Região ${m[2]}:</b> ${AREAS[m[2]]}</p><p class="mu sm" style="margin:0">A região mostrada é a de origem do indicativo. A pessoa pode operar de outro lugar, e a classe não dá para saber só pelo prefixo.</p>`:`<p class="mu" style="margin:0">O prefixo ${m[1]} não parece brasileiro. Para consultar estações de outros países, use o link abaixo.</p>`}
+ <div class="row"><a class="btn alt" href="https://www.qrz.com/db/${v}" target="_blank" rel="noopener">Ver no QRZ.com</a></div></div>`;
+}
+function vInd(){
+ return `<h1>Indicativos</h1><p class="mu">Digite um indicativo para ver o prefixo e a região de origem.</p>
+ <label class="f" for="cs">Indicativo</label><input type="text" id="cs" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="lookup(this.value)">
+ <div id="res" class="res" style="margin-top:14px"></div>
+ <h3 style="margin-top:20px">Regiões do Brasil</h3><div class="card tw"><table><tr><th>Nº</th><th>Estados</th></tr>${Object.entries(AREAS).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table></div>
+ <p class="mu sm">Referência para estudo. Para dados oficiais de um indicativo, consulte o <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const HOM=[
+["O que é homologação","É a certificação do equipamento pela Anatel, que confirma que ele atende aos requisitos técnicos. Produtos homologados levam informações de certificação e, em geral, o selo da agência."],
+["Como verificar um rádio","Procure o modelo na consulta de produtos certificados no site da Anatel e confira marca, modelo e fabricante. Em anúncios, peça o número de homologação e confira você mesmo."],
+["Rádio importado","Equipamento comprado fora precisa estar regular para uso no Brasil. Antes de comprar, veja se o modelo já tem certificação ou qual é o caminho para regularizar."],
+["Riscos de equipamento irregular","Pode haver apreensão, multa e interferência em outros serviços. Amplificadores e rádios modificados que fujam das regras da sua classe também entram nesse grupo."],
+["Boas práticas","Guarde a nota fiscal, anote a data da sua verificação e consulte a norma vigente sempre que tiver dúvida, porque as regras podem mudar."]
+];
+function vHom(){
+ return `<h1>Homologação</h1><p class="mu">Como saber se um rádio está regular antes de comprar ou usar.</p>
+ ${HOM.map(h=>`<div class="card"><h3>${h[0]}</h3><p class="mu" style="margin:0">${h[1]}</p></div>`).join("")}
+ <div class="row"><a class="btn" href="https://www.gov.br/anatel" target="_blank" rel="noopener">Abrir site da Anatel</a></div>
+ <p class="mu sm" style="margin-top:14px">Conteúdo educativo. Os textos oficiais e atos normativos devem ser conferidos direto na fonte.</p>`;
+}
+
+const BANDS=["80 m","40 m","20 m","15 m","10 m","2 m","70 cm"],MODES=["SSB","CW","FM","Digital"];
+function saveCad(){
+ const cs=$("#c_cs").value.toUpperCase().replace(/\s/g,""),e=$("#c_e"),nm=$("#c_n").value.trim();
+ if(!nm){e.textContent="Escreva seu nome para continuar.";return}
+ if(cs&&!/^(P[PQRSTUVWXY]|Z[V-Z])\d[A-Z]{1,4}$/.test(cs)){e.textContent="Indicativo inválido. Use um formato brasileiro, como PY2ABC, ou deixe em branco se ainda não tem.";return}
+ const g=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
+ LS.set("cad",{cs,n:$("#c_n").value.trim(),q:$("#c_q").value.trim(),c:$("#c_c").value,b:g("b"),m:g("m")});
+ LS.set("edit",false);render();
+}
+function editCad(){LS.set("edit",true);render()}
+function delCad(){LS.set("cad",null);LS.set("edit",false);render()}
+function vCad(g){
+ const c=LS.get("cad",null),ed=LS.get("edit",false);
+ if(c&&!ed)return `<h1>Meu cadastro</h1><p class="mu">Seu cartão de estação, salvo neste aparelho.</p>
+ <div class="qsl"><div class="mu sm">Estação de</div><div class="cs"${c.cs?'':' style="font-size:28px"'}>${esc(c.cs||"Sem indicativo")}</div>
+ <p style="margin:0 0 4px"><b>${esc(c.n||"Operador")}</b>${c.q?`, ${esc(c.q)}`:""}</p><p class="mu sm" style="margin:0 0 4px">${esc(c.c)}</p>
+ <p class="mu sm" style="margin:0 0 10px">${[...c.b,...c.m].map(esc).join(", ")||"Bandas e modos ainda não informados"}</p><p style="margin:0;color:var(--ac)">73!</p></div>
+ <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Apagar cadastro</button></div>
+ <p class="mu sm" style="margin-top:14px">Os dados ficam só no seu navegador e não são enviados para ninguém.</p>`;
+ const v=c||{cs:"",n:"",q:"",c:"Em estudo",b:[],m:[]};
+ return `<h1>${g?"Bem-vindo à Estação Base":"Cadastro do indicativo"}</h1><p class="mu">${g?"Faça seu cadastro para entrar. ":""}Só o nome é obrigatório. Se você já tem indicativo, coloque aqui. Se não tem, deixe em branco.</p>
+ <label class="f" for="c_cs">Indicativo (opcional)</label><input type="text" id="c_cs" value="${esc(v.cs)}" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off">
+ <label class="f" for="c_n">Nome (obrigatório)</label><input type="text" id="c_n" value="${esc(v.n)}" autocomplete="off">
+ <label class="f" for="c_q">Cidade e estado (QTH)</label><input type="text" id="c_q" value="${esc(v.q)}" placeholder="Campinas, SP" autocomplete="off">
+ <label class="f" for="c_c">Classe</label><select id="c_c">${["Em estudo","Classe C","Classe B","Classe A"].map(o=>`<option ${o===v.c?"selected":""}>${o}</option>`).join("")}</select>
+ <label class="f">Bandas que você usa</label><div class="chips">${BANDS.map(b=>`<label class="chip"><input type="checkbox" name="b" value="${b}" ${v.b.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <label class="f">Modos</label><div class="chips">${MODES.map(b=>`<label class="chip"><input type="checkbox" name="m" value="${b}" ${v.m.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <p id="c_e" role="alert" style="color:var(--bd);margin:14px 0 0"></p>
+ <div class="row"><button class="btn" onclick="saveCad()">${g?"Entrar":"Salvar cadastro"}</button></div>
+ <p class="mu sm" style="margin-top:14px">Este cadastro é só do app. Ele não substitui a licença da estação junto à Anatel.</p>`;
+}
+
+function go(t){tab=t;render();window.scrollTo(0,0)}
+function render(){
+ const gate=!LS.get("cad",null);
+ $("#app").innerHTML=gate?vCad(true):({sim:vSim,tri:vTri,ind:vInd,hom:vHom,cad:vCad})[tab]();
+ $("#nav").innerHTML=gate?"":TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+}
+render();
+</script>
+</body>
+</html>
