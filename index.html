@@ -168,7 +168,6 @@ function sbSignOut(){
 
 function setAuthMode(m){authMode=m;authMsg="";render()}
 
-// Mostra a mensagem sem redesenhar a tela, para não apagar o que a pessoa digitou
 function setMsg(m,ok){
   authMsg=m;
   const e=$("#auth_err");
@@ -388,6 +387,15 @@ function isAuthenticated(){
  const s=getSbSession();
  return Boolean(s&&s.access_token);
 }
+function getViewFn(t){
+ if(t==="sim")return vSim;
+ if(t==="map")return typeof vMap==="function"?vMap:()=>`<div class="card"><p class="mu" style="margin:0">Mapa em carregamento ou indisponível.</p></div>`;
+ if(t==="tri")return vTri;
+ if(t==="ind")return vInd;
+ if(t==="hom")return vHom;
+ if(t==="cad")return vCad;
+ return vSim;
+}
 function render(){
  const authed=isAuthenticated();
  if(!authed){
@@ -401,9 +409,9 @@ function render(){
    $("#nav").innerHTML="";
    return;
  }
- $("#app").innerHTML=({sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad})[tab]();
+ $("#app").innerHTML=getViewFn(tab)();
  $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
- if(tab==="map"&&window.MapaApp)window.MapaApp.init();
+ if(tab==="map"&&window.MapaApp&&window.MapaApp.init)window.MapaApp.init();
 }
 (async function boot(){
  if(hasSupabaseConfig()&&getSbSession()?.access_token){
