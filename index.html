@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estação Base: guia do radioamador</title>
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em azul marinho, pensado para o celular.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="mapa.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+:root{--bg:#08182f;--s1:#102747;--s2:#19395f;--ln:#315477;--tx:#f1f5fb;--mu:#a9bbcf;--ac:#ff8c32;--ok:#65c99a;--bd:#ff7777;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;padding-bottom:76px}
+main{max-width:640px;margin:0 auto;padding:22px 18px}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;line-height:1.15;margin:0 0 .45em}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:17px}
+p{margin:0 0 .8em}.mu{color:var(--mu)}.sm{font-size:14px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:16px;margin:0 0 12px}
+.btn{display:inline-block;background:var(--ac);color:#08183a;border:0;border-radius:10px;padding:13px 18px;font:600 16px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.alt{background:var(--s2);color:var(--tx);border:1px solid var(--ln)}
+.btn.ok{background:var(--ok);color:#08183a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.opt{display:block;width:100%;text-align:left;background:var(--s1);border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:14px;margin:0 0 10px;font:inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:#0f3a46}.opt.bad{border-color:var(--bd);background:#3a2148}
+.bar{height:8px;background:var(--s2);border-radius:6px;overflow:hidden;margin:6px 0 16px}.bar i{display:block;height:100%;background:var(--ac)}
+input[type=text],input[type=email],input[type=password],select{width:100%;background:var(--s1);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:12px;font:inherit}
+label.f{display:block;margin:14px 0 5px;color:var(--mu);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:7px 12px;font-size:14px}
+.chip input{accent-color:#ffc857}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step input{width:22px;height:22px;margin-top:3px;accent-color:#ffc857;flex:none}
+.step.done h3{text-decoration:line-through;color:var(--mu)}
+.qsl{background:linear-gradient(160deg,#17327f,#0b1d49);border:1px solid var(--ac);border-radius:6px;padding:20px;margin:0 0 14px;box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--ln)}
+.qsl .cs{font:700 48px/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ac);letter-spacing:.02em;margin:6px 0 10px}
+.res{min-height:20px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--ln);padding:8px 6px;text-align:left}
+a{color:var(--ac)}
+footer{max-width:640px;margin:0 auto;padding:6px 18px 22px;text-align:center;color:var(--mu);font-size:14px}footer b{color:var(--ac);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px;letter-spacing:.02em}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--s1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:1000}
+nav button{flex:1;background:none;border:0;border-top:3px solid transparent;margin-top:-1px;color:var(--mu);font:inherit;font-size:11px;padding:13px 2px 12px;cursor:pointer}
+nav button[aria-current=true]{color:var(--ac);border-top-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* AIR RADAR */
+#airradar-map{height:62vh;min-height:390px;max-height:680px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#07152e;z-index:1}
+.air-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.air-live{display:inline-flex;align-items:center;gap:7px;color:var(--ok);font-size:12px;font-weight:600}
+.air-live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.air-stat{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;min-width:105px}
+.air-stat b{display:block;color:var(--ac);font-size:20px}
+.air-stat span{font-size:12px;color:var(--mu)}
+.air-plane{width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:#ffc857;font-size:23px;text-shadow:0 1px 4px #000;transform-origin:center}
+.air-popup{min-width:205px;color:#eaf0ff;font:14px/1.5 "IBM Plex Sans",sans-serif}
+.air-popup strong{color:#ffc857;font-size:16px}
+.air-popup small{color:#9fb2dd}
+.air-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.air-controls button{background:var(--s2);color:var(--tx);border:1px solid var(--ln);border-radius:9px;padding:9px 12px;font:inherit}
+.air-controls button.active{background:var(--ac);color:#08183a}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0e2352;color:#eaf0ff}
+.leaflet-container a.leaflet-popup-close-button{color:#eaf0ff}
+
+</style>
+</head>
+<body>
+<main id="app"></main>
+<footer>Criado por Felipe, <b>PU2KBO</b>, São Paulo. 73!</footer>
+<nav id="nav" aria-label="Seções"></nav>
+<script>
+const APP_SB_URL = "https://wrxuzssnwqtojkrhjmji.supabase.co";
+const APP_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndyeHV6c3Nud3F0b2prcmhqbWppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDY2MDEsImV4cCI6MjExMjQ4MjYwMX0.Nma8WD5CR8nYXGqviZmkmQjkFhYI-9p_DzeREZW_WgU";
+
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["air","Air Radar"],["sob","Sobre"]];
+let tab="sim",qz=null,authMode="login",authMsg="";
+
+function getSbSession(){return LS.get("sb_auth_session",null)}
+function hasSupabaseConfig(){return Boolean(APP_SB_URL&&APP_SB_KEY)}
+function getSbConfig(){return{url:APP_SB_URL.replace(/\/$/,""),key:APP_SB_KEY}}
+
+function syncCadFromProfile(profile,fallbackEmail=""){
+  if(!profile)return;
+  const cadAtual=LS.get("cad",null)||{};
+  const bands=Array.isArray(profile.bands)?profile.bands:(cadAtual.b||[]);
+  LS.set("cad",{
+    cs:profile.callsign||cadAtual.cs||"",
+    n:profile.operator_name||profile.username||cadAtual.n||"",
+    q:profile.qth||cadAtual.q||"",
+    c:profile.license_class||cadAtual.c||"Em estudo",
+    b:bands,
+    m:cadAtual.m||[],
+    username:profile.username||cadAtual.username||"",
+    email:profile.email||fallbackEmail||cadAtual.email||""
+  });
+}
+
+async function sbSignUp({email,password,username,callsign="",operatorName="",licenseClass="Em estudo",qth="",bands=[]}){
+  const {url,key}=getSbConfig();
+  if(!url||!key)throw new Error("Configure SUPABASE_URL e SUPABASE_KEY para autenticar.");
+  const cleanUser=username.trim().toLowerCase();
+  const cleanEmail=email.trim();
+  const cs=callsign.trim().toUpperCase();
+  const res=await fetch(`${url}/auth/v1/signup`,{
+    method:"POST",
+    headers:{"apikey":key,"Content-Type":"application/json"},
+    body:JSON.stringify({email:cleanEmail,password,data:{username:cleanUser,callsign:cs,qth:qth.trim()}})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.msg||data.error_description||"Erro ao criar conta.");
+  const session=data.session||null;
+  if(session&&session.access_token){
+    LS.set("sb_auth_session",session);
+    const prof={id:session.user.id,email:cleanEmail,username:cleanUser,callsign:cs,operator_name:operatorName.trim()||cleanUser,license_class:licenseClass,qth:qth.trim(),bands};
+    const profRes=await fetch(`${url}/rest/v1/profiles`,{
+      method:"POST",
+      headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
+      body:JSON.stringify(prof)
+    });
+    if(!profRes.ok){
+      const errProf=await profRes.json().catch(()=>({}));
+      throw new Error(errProf.message||"Conta criada, mas falhou ao salvar o perfil.");
+    }
+    syncCadFromProfile(prof,cleanEmail);
+  }
+  return data;
+}
+
+async function sbSignIn({email,password}){
+  const {url,key}=getSbConfig();
+  if(!url||!key)throw new Error("Configure SUPABASE_URL e SUPABASE_KEY para autenticar.");
+  const cleanEmail=email.trim();
+  const res=await fetch(`${url}/auth/v1/token?grant_type=password`,{
+    method:"POST",
+    headers:{"apikey":key,"Content-Type":"application/json"},
+    body:JSON.stringify({email:cleanEmail,password})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.msg||data.error_description||"E-mail ou senha inválidos.");
+  LS.set("sb_auth_session",data);
+  const perfil=await sbLoadProfile(data);
+  if(perfil)syncCadFromProfile(perfil,cleanEmail);
+  else{
+    const md=data.user?.user_metadata||{};
+    const cad=LS.get("cad",null)||{cs:md.callsign||"",n:md.username||cleanEmail.split("@")[0]||"Operador",q:md.qth||"",c:"Em estudo",b:[],m:[],username:md.username||"",email:cleanEmail};
+    LS.set("cad",cad);
+    try{await sbSaveProfile(cad)}catch(_){}
+  }
+  return data;
+}
+
+async function sbLoadProfile(sessionOverride=null){
+  const session=sessionOverride||getSbSession();
+  const {url,key}=getSbConfig();
+  if(!session?.access_token||!session?.user?.id||!url||!key)return null;
+  const res=await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`,{headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`}});
+  const rows=await res.json();
+  if(!res.ok||!Array.isArray(rows)||!rows.length)return null;
+  return rows[0];
+}
+
+async function sbSaveProfile(cadObj){
+  const session=getSbSession();
+  const {url,key}=getSbConfig();
+  if(!session?.access_token||!session?.user?.id||!url||!key)return;
+  const username=(cadObj.username||session.user.user_metadata?.username||(cadObj.n||"operador").toLowerCase().replace(/[^a-z0-9_]/g,"")).slice(0,30)||"operador";
+  const email=cadObj.email||session.user.email||"";
+  await fetch(`${url}/rest/v1/profiles`,{
+    method:"POST",
+    headers:{"apikey":key,"Authorization":`Bearer ${session.access_token}`,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
+    body:JSON.stringify({id:session.user.id,email,username,callsign:cadObj.cs||"",operator_name:cadObj.n||username,license_class:cadObj.c||"Em estudo",qth:cadObj.q||"",bands:cadObj.b||[]})
+  });
+}
+
+function sbSignOut(){
+  LS.set("sb_auth_session",null);
+  LS.set("cad",null);
+  LS.set("edit",false);
+  authMsg="";
+  render();
+}
+
+function setAuthMode(m){authMode=m;authMsg="";render()}
+
+function setMsg(m,ok){
+  authMsg=m;
+  const e=$("#auth_err");
+  if(e){e.textContent=m;e.style.color=ok?"var(--ok)":"var(--bd)"}
+}
+
+async function handleAuthLogin(e){
+  e.preventDefault();
+  const email=$("#auth_l_email").value,password=$("#auth_l_pass").value;
+  setMsg("Entrando...",true);
+  try{
+    await sbSignIn({email,password});
+    authMsg="";
+    if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
+    render();
+  }catch(err){
+    setMsg(err.message||"Erro ao entrar.",false);
+  }
+}
+
+async function handleAuthSignUp(e){
+  e.preventDefault();
+  const v={
+    username:$("#auth_s_user").value,
+    email:$("#auth_s_email").value,
+    password:$("#auth_s_pass").value,
+    callsign:$("#auth_s_cs").value,
+    qth:$("#auth_s_qth").value
+  };
+  setMsg("Criando conta...",true);
+  try{
+    const res=await sbSignUp(v);
+    if(res.session){
+      authMsg="";
+      if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
+      render();
+    }else{
+      setMsg("Conta criada! Confirme o link enviado para o seu e-mail antes de entrar.",true);
+    }
+  }catch(err){
+    setMsg(err.message||"Erro ao criar conta.",false);
+  }
+}
+
+function vAuthGate(){
+  const isLogin=authMode==="login";
+  return `<h1>Estação Base</h1>
+  <p class="mu">Entre com e-mail e senha ou crie sua conta com nome de usuário.</p>
+  <div class="card">
+    <div class="row" style="margin-top:0;margin-bottom:14px">
+      <button type="button" class="btn ${isLogin?"":"alt"}" onclick="setAuthMode('login')">Entrar</button>
+      <button type="button" class="btn ${!isLogin?"":"alt"}" onclick="setAuthMode('signup')">Criar conta</button>
+    </div>
+    ${isLogin?`
+      <form onsubmit="handleAuthLogin(event)">
+        <label class="f" for="auth_l_email">E-mail</label>
+        <input type="email" id="auth_l_email" required autocomplete="email" placeholder="seu@email.com">
+        <label class="f" for="auth_l_pass">Senha</label>
+        <input type="password" id="auth_l_pass" required autocomplete="current-password" placeholder="Sua senha">
+        <div class="row"><button type="submit" class="btn">Entrar</button></div>
+      </form>
+    `:`
+      <form onsubmit="handleAuthSignUp(event)">
+        <label class="f" for="auth_s_user">Nome de usuário (obrigatório)</label>
+        <input type="text" id="auth_s_user" required autocomplete="username" placeholder="ex.: felipao">
+        <label class="f" for="auth_s_email">E-mail (obrigatório)</label>
+        <input type="email" id="auth_s_email" required autocomplete="email" placeholder="seu@email.com">
+        <label class="f" for="auth_s_pass">Senha (mín. 6 caracteres)</label>
+        <input type="password" id="auth_s_pass" required minlength="6" autocomplete="new-password" placeholder="Crie uma senha">
+        <label class="f" for="auth_s_cs">Indicativo (opcional)</label>
+        <input type="text" id="auth_s_cs" placeholder="PU2KBO" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()">
+        <label class="f" for="auth_s_qth">Cidade e estado / QTH (opcional)</label>
+        <input type="text" id="auth_s_qth" placeholder="Franco da Rocha, SP">
+        <div class="row"><button type="submit" class="btn">Cadastrar</button></div>
+      </form>
+    `}
+    <p id="auth_err" role="alert" style="color:${authMsg.includes("Confirme")?"var(--ok)":"var(--bd)"};margin:12px 0 0">${esc(authMsg)}</p>
+  </div>`;
+}
+
+const Q=[
+["O que significa o código Q “QTH”?",["Minha localização é…","Há interferência","Mudar de frequência","Confirmo o recebimento"],0,"QTH informa a localização da estação. É comum trocar o QTH com o outro operador durante o QSO."],
+["O código Q “QRM” indica…",["Interferência de outras estações","Ruído atmosférico","Reduzir a potência","Aguarde um instante"],0,"QRM é interferência causada por outras estações. O ruído natural, como a estática, é QRN."],
+["“QSY” é usado para…",["Mudar de frequência","Repetir a mensagem","Informar o nome","Encerrar o contato"],0,"QSY significa mudar de frequência, por exemplo quando dois operadores saem de uma frequência ocupada."],
+["“QRP” significa operar com…",["Baixa potência","Alta potência","Antena direcional","Frequência fixa"],0,"QRP é operação em baixa potência, bem popular entre quem gosta de desafio."],
+["O que quer dizer “73” no radioamadorismo?",["Cumprimentos, saudações","Chamada geral","Sinal fraco","Estou com pressa"],0,"73 é a despedida tradicional no fim do QSO."],
+["Uma chamada “CQ” serve para…",["Chamar qualquer estação","Pedir socorro","Encerrar a transmissão","Trocar de banda"],0,"CQ é a chamada geral: o operador convida qualquer estação a responder."],
+["Como se soletra “PY” no alfabeto fonético?",["Papa Yankee","Pedro Yago","Paris York","Papa Zulu"],0,"P é Papa e Y é Yankee. Vale decorar o alfabeto fonético completo para os QSOs."],
+["Qual é o comprimento de onda aproximado de 7 MHz?",["42,9 m","4,29 m","429 m","2,1 m"],0,"λ ≈ 300 ÷ f(MHz) = 300 ÷ 7 ≈ 42,9 m."],
+["Qual o comprimento aproximado de um dipolo de meia onda para 14 MHz?",["10,2 m","5,1 m","20,4 m","2,5 m"],0,"Dipolo de meia onda ≈ 142,5 ÷ f(MHz) = 142,5 ÷ 14 ≈ 10,2 m. Na prática, o valor é ajustado com a antena montada."],
+["Uma tensão de 12 V sobre um resistor de 4 Ω produz qual corrente?",["3 A","48 A","0,33 A","8 A"],0,"Pela lei de Ohm, I = V ÷ R = 12 ÷ 4 = 3 A."],
+["Com 12 V e 5 A, qual é a potência?",["60 W","7 W","2,4 W","17 W"],0,"P = V × I = 12 × 5 = 60 W."],
+["O que é SSB?",["Banda lateral única","Sinal sem ruído","Sistema de segurança básica","Sincronismo de sinal"],0,"SSB (single sideband) é um modo de voz muito usado em HF por aproveitar bem a potência e o espaço no espectro."],
+["CW é a sigla para…",["Telegrafia em código Morse","Voz com filtro","Transmissão de imagens","Texto digital"],0,"CW (onda contínua) transmite código Morse ligando e desligando o sinal."],
+["Na modulação FM, o que varia?",["A frequência da portadora","A amplitude da portadora","A fase do microfone","A potência da fonte"],0,"Em FM a informação vai na variação da frequência da portadora. Em AM, na amplitude."]
+];
+
+function startQ(){qz={l:shuf(Q).slice(0,10).map(q=>({q:q[0],o:shuf(q[1].map((t,k)=>[t,k===q[2]])),e:q[3]})),i:0,s:0,sel:null};render()}
+function pick(k){if(qz.sel!==null)return;qz.sel=k;if(qz.l[qz.i].o[k][1])qz.s++;render()}
+function nextQ(){if(qz.i+1>=qz.l.length){const st=LS.get("st",{runs:0,best:0});st.runs++;st.best=Math.max(st.best,qz.s);LS.set("st",st);qz.done=true}else{qz.i++;qz.sel=null}render()}
+function quitQ(){qz=null;render()}
+
+function vSim(){
+ const st=LS.get("st",{runs:0,best:0});
+ if(!qz)return `<h1>Simulado</h1><p class="mu">Dez questões por rodada, com a explicação de cada resposta. Banco inicial de exemplo, feito para ser ampliado.</p>
+ <div class="card"><h3>Seu histórico</h3><p class="mu" style="margin:0">${st.runs?`${st.runs} simulado${st.runs>1?"s":""} feito${st.runs>1?"s":""}. Melhor nota: ${st.best} de 10.`:"Você ainda não fez nenhum simulado."}</p></div>
+ <button class="btn" onclick="startQ()">Começar simulado</button>`;
+ if(qz.done)return `<h1>Resultado</h1><div class="card"><h2 style="font-size:44px;color:var(--ac)">${qz.s} de ${qz.l.length}</h2><p class="mu" style="margin:0">${qz.s>=7?"Boa! Você acertou a maior parte. Continue treinando para manter o ritmo.":"Vale revisar as explicações e tentar outra rodada. Cada rodada sorteia questões diferentes."}</p></div>
+ <div class="row"><button class="btn" onclick="startQ()">Refazer</button><button class="btn alt" onclick="quitQ()">Voltar</button></div>`;
+ const q=qz.l[qz.i],a=qz.sel!==null;
+ return `<p class="mu sm">Questão ${qz.i+1} de ${qz.l.length}</p><div class="bar"><i style="width:${(qz.i+(a?1:0))/qz.l.length*100}%"></i></div>
+ <h2>${esc(q.q)}</h2>
+ ${q.o.map((o,k)=>`<button class="opt ${a?(o[1]?"ok":(k===qz.sel?"bad":"")):""}" onclick="pick(${k})">${esc(o[0])}</button>`).join("")}
+ ${a?`<div class="card"><h3>${q.o[qz.sel][1]?"Resposta certa":"Não foi dessa vez"}</h3><p class="mu" style="margin:0">${esc(q.e)}</p></div><button class="btn" onclick="nextQ()">${qz.i+1>=qz.l.length?"Ver resultado":"Próxima questão"}</button>`:""}`;
+}
+
+const STEPS=[
+["Entenda as classes","O serviço de radioamador tem classes (A, B e C) com privilégios diferentes. Veja o que cada uma permite antes de escolher."],
+["Estude o conteúdo da prova","Legislação, ética operacional, eletricidade, eletrônica, antenas e propagação. Confira o conteúdo programático vigente."],
+["Faça simulados","Treine com o simulado do app até ter confiança nas questões de legislação, que costumam reprovar mais."],
+["Inscreva-se no exame","Siga as orientações e prazos oficiais do órgão regulador. Os procedimentos mudam, então confirme no site da Anatel."],
+["Faça a prova","Leve os documentos exigidos e chegue com antecedência."],
+["Peça a licença da estação","Depois da aprovação, solicite a outorga e o licenciamento da estação conforme as regras vigentes."],
+["Receba seu indicativo","Com a licença, você passa a usar seu indicativo no ar. Cadastre-o na aba Cadastro."],
+["Se o rádio for importado, verifique a homologação","Veja a aba Homologação antes de comprar ou usar um equipamento."],
+["Faça seus primeiros contatos","Comece com uma chamada CQ e um QSO simples: indicativo, relatório de sinal, QTH, nome e 73."]
+];
+function tog(i){const t=LS.get("tri",{});t[i]=!t[i];LS.set("tri",t);render()}
+function vTri(){
+ const t=LS.get("tri",{}),n=STEPS.filter((_,i)=>t[i]).length;
+ return `<h1>Trilha até o indicativo</h1><p class="mu">Marque cada etapa conforme avançar. Seu progresso fica salvo neste aparelho.</p>
+ <p class="sm" style="margin:0">${n} de ${STEPS.length} etapas</p><div class="bar"><i style="width:${n/STEPS.length*100}%"></i></div>
+ ${STEPS.map((s,i)=>`<div class="card step ${t[i]?"done":""}"><input type="checkbox" id="s${i}" ${t[i]?"checked":""} onchange="tog(${i})"><label for="s${i}"><h3>${s[0]}</h3><p class="mu sm" style="margin:0">${s[1]}</p></label></div>`).join("")}
+ <p class="mu sm">Conteúdo educativo. Confira sempre a norma vigente no <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const AREAS={0:"Ilhas oceânicas (Fernando de Noronha, Trindade, São Pedro e São Paulo)",1:"RJ e ES",2:"SP",3:"RS",4:"MG",5:"PR e SC",6:"BA e SE",7:"AL, CE, PB, PE, PI e RN",8:"AC, AM, AP, MA, PA, RO e RR",9:"DF, GO, MS, MT e TO"};
+function lookup(v){
+ v=v.toUpperCase().replace(/\s/g,"");const r=$("#res");if(!v){r.innerHTML="";return}
+ const m=/^([A-Z]{1,2})(\d)([A-Z]{1,4})$/.exec(v);
+ if(!m){r.innerHTML=`<p class="mu">Formato esperado: prefixo, número e sufixo, como PY2ABC.</p>`;return}
+ const br=/^(P[P-Y]|Z[V-Z])$/.test(m[1]);
+ r.innerHTML=`<div class="card"><h2 style="color:var(--ac)">${m[1]}${m[2]}${m[3]}</h2>
+ ${br?`<p style="margin:0 0 6px"><b>Prefixo ${m[1]}:</b> Brasil</p><p style="margin:0 0 6px"><b>Região ${m[2]}:</b> ${AREAS[m[2]]}</p><p class="mu sm" style="margin:0">A região mostrada é a de origem do indicativo. A pessoa pode operar de outro lugar, e a classe não dá para saber só pelo prefixo.</p>`:`<p class="mu" style="margin:0">O prefixo ${m[1]} não parece brasileiro. Para consultar estações de outros países, use o link abaixo.</p>`}
+ <div class="row"><a class="btn alt" href="https://www.qrz.com/db/${v}" target="_blank" rel="noopener">Ver no QRZ.com</a></div></div>`;
+}
+function vInd(){
+ return `<h1>Indicativos</h1><p class="mu">Digite um indicativo para ver o prefixo e a região de origem.</p>
+ <label class="f" for="cs">Indicativo</label><input type="text" id="cs" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="this.value=this.value.toUpperCase();lookup(this.value)">
+ <div id="res" class="res" style="margin-top:14px"></div>
+ <h3 style="margin-top:20px">Regiões do Brasil</h3><div class="card tw"><table><tr><th>Nº</th><th>Estados</th></tr>${Object.entries(AREAS).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table></div>
+ <p class="mu sm">Referência para estudo. Para dados oficiais de um indicativo, consulte o <a href="https://www.gov.br/anatel" target="_blank" rel="noopener">site da Anatel</a>.</p>`;
+}
+
+const HOM=[
+["O que é homologação","É a certificação do equipamento pela Anatel, que confirma que ele atende aos requisitos técnicos. Produtos homologados levam informações de certificação e, em geral, o selo da agência."],
+["Como verificar um rádio","Procure o modelo na consulta de produtos certificados no site da Anatel e confira marca, modelo e fabricante. Em anúncios, peça o número de homologação e confira você mesmo."],
+["Rádio importado","Equipamento comprado fora precisa estar regular para uso no Brasil. Antes de comprar, veja se o modelo já tem certificação ou qual é o caminho para regularizar."],
+["Riscos de equipamento irregular","Pode haver apreensão, multa e interferência em outros serviços. Amplificadores e rádios modificados que fujam das regras da sua classe também entram nesse grupo."],
+["Boas práticas","Guarde a nota fiscal, anote a data da sua verificação e consulte a norma vigente sempre que tiver dúvida, porque as regras podem mudar."]
+];
+function vHom(){
+ return `<h1>Homologação</h1><p class="mu">Como saber se um rádio está regular antes de comprar ou usar.</p>
+ ${HOM.map(h=>`<div class="card"><h3>${h[0]}</h3><p class="mu" style="margin:0">${h[1]}</p></div>`).join("")}
+ <div class="row"><a class="btn" href="https://www.gov.br/anatel" target="_blank" rel="noopener">Abrir site da Anatel</a></div>
+ <p class="mu sm" style="margin-top:14px">Conteúdo educativo. Os textos oficiais e atos normativos devem ser conferidos direto na fonte.</p>`;
+}
+
+const BANDS=["80 m","40 m","20 m","15 m","10 m","2 m","70 cm"],MODES=["SSB","CW","FM","Digital"];
+async function saveCad(){
+ const cs=$("#c_cs").value.toUpperCase().replace(/\s/g,""),e=$("#c_e"),nm=$("#c_n").value.trim();
+ if(!nm){e.textContent="Escreva seu nome para continuar.";return}
+ if(cs&&!/^(P[P-Y]|Z[V-Z])\d[A-Z]{1,4}$/.test(cs)){e.textContent="Indicativo inválido. Use um formato brasileiro, como PY2ABC, ou deixe em branco se ainda não tem.";return}
+ const g=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
+ const cadAtual=LS.get("cad",null)||{};
+ const novoCad={...cadAtual,cs,n:nm,q:$("#c_q").value.trim(),c:$("#c_c").value,b:g("b"),m:g("m")};
+ LS.set("cad",novoCad);
+ LS.set("edit",false);
+ try{await sbSaveProfile(novoCad)}catch(_){}
+ if(window.MapaApp&&window.MapaApp.onCadSaved)window.MapaApp.onCadSaved();
+ render();
+}
+function editCad(){LS.set("edit",true);render()}
+function delCad(){
+ if(window.MapaApp&&window.MapaApp.onCadDeleted)window.MapaApp.onCadDeleted();
+ sbSignOut();
+}
+function vCad(g){
+ const c=LS.get("cad",null),ed=LS.get("edit",false);
+ if(c&&!ed)return `<h1>Meu cadastro</h1><p class="mu">Seu cartão de estação, salvo neste aparelho.</p>
+ <div class="qsl"><div class="mu sm">Estação de</div><div class="cs"${c.cs?'':' style="font-size:28px"'}>${esc(c.cs||"Sem indicativo")}</div>
+ <p style="margin:0 0 4px"><b>${esc(c.n||"Operador")}</b>${c.q?`, ${esc(c.q)}`:""}</p><p class="mu sm" style="margin:0 0 4px">${esc(c.c)}</p>
+ <p class="mu sm" style="margin:0 0 10px">${[...c.b,...c.m].map(esc).join(", ")||"Bandas e modos ainda não informados"}</p><p style="margin:0;color:var(--ac)">73!</p></div>
+ <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Sair</button></div>
+ <p class="mu sm" style="margin-top:14px">Os dados ficam no seu aparelho e sincronizam com seu perfil autenticado quando configurado.</p>`;
+ const v=c||{cs:"",n:"",q:"",c:"Em estudo",b:[],m:[]};
+ return `<h1>${g?"Bem-vindo à Estação Base":"Cadastro do indicativo"}</h1><p class="mu">${g?"Faça seu cadastro para entrar. ":""}Só o nome é obrigatório. Se você já tem indicativo, coloque aqui. Se não tem, deixe em branco.</p>
+ <label class="f" for="c_cs">Indicativo (opcional)</label><input type="text" id="c_cs" value="${esc(v.cs)}" placeholder="PY2ABC" autocapitalize="characters" autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+ <label class="f" for="c_n">Nome (obrigatório)</label><input type="text" id="c_n" value="${esc(v.n)}" autocomplete="off">
+ <label class="f" for="c_q">Cidade e estado (QTH)</label><input type="text" id="c_q" value="${esc(v.q)}" placeholder="Campinas, SP" autocomplete="off">
+ <label class="f" for="c_c">Classe</label><select id="c_c">${["Em estudo","Classe C","Classe B","Classe A"].map(o=>`<option ${o===v.c?"selected":""}>${o}</option>`).join("")}</select>
+ <label class="f">Bandas que você usa</label><div class="chips">${BANDS.map(b=>`<label class="chip"><input type="checkbox" name="b" value="${b}" ${v.b.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <label class="f">Modos</label><div class="chips">${MODES.map(b=>`<label class="chip"><input type="checkbox" name="m" value="${b}" ${v.m.includes(b)?"checked":""}>${b}</label>`).join("")}</div>
+ <p id="c_e" role="alert" style="color:var(--bd);margin:14px 0 0"></p>
+ <div class="row"><button class="btn" onclick="saveCad()">${g?"Entrar":"Salvar cadastro"}</button></div>
+ <p class="mu sm" style="margin-top:14px">Este cadastro é só do app. Ele não substitui a licença da estação junto à Anatel.</p>`;
+}
+
+let airMap=null,airTimer=null,airMarkers={},airLastFetch=0,airBusy=false,airCount=0;
+const AIR_CENTER=[-14.2,-51.9];
+// Depois de publicar o Worker de proxy, cole aqui a URL dele.
+const AIR_API_PROXY="https://wrxuzssnwqtojkrhjmji.supabase.co/functions/v1/Indexradar-ts";
+function vAir(){
+ return `<h1>Air Radar</h1>
+ <p class="mu">Rastreamento de tráfego aéreo por dados ADS-B recebidos por redes terrestres. O mapa abre no Brasil; arraste para explorar outras regiões.</p>
+ <div class="card">
+  <div class="air-head"><div><b>RADAR AÉREO GLOBAL</b><div class="air-live" id="air-status">Preparando radar</div></div>
+   <div class="air-stat"><b id="air-count">—</b><span>aeronaves recebidas</span></div>
+  </div>
+  <div class="air-controls"><button type="button" onclick="airRefresh(true)">Atualizar agora</button><button type="button" onclick="airMapHome()">Voltar ao Brasil</button></div>
+  <div id="airradar-map" role="application" aria-label="Mapa de rastreamento de aeronaves"></div>
+  <p class="mu sm" style="margin:10px 0 0">Atualização automática aproximada a cada 20 segundos. A cobertura depende dos receptores ADS-B disponíveis. Nem todas as aeronaves transmitem posição ou identificação.</p>
+ </div>
+ <div class="card"><h3>Como interpretar</h3><p class="mu sm" style="margin:0">Selecione um avião no mapa para consultar indicativo, matrícula, modelo, altitude, velocidade, direção e código Squawk, quando esses dados forem transmitidos. Origem e destino podem não estar disponíveis na transmissão.</p></div>
+ <p class="mu sm">Fonte dos dados: <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (dados comunitários ADS-B).</p>`;
+}
+function airSetStatus(msg){const e=document.getElementById('air-status');if(e)e.textContent=msg}
+function airMapHome(){if(airMap)airMap.setView(AIR_CENTER,4)}
+function airPlaneIcon(track){return L.divIcon({className:'',html:`<div class="air-plane" style="transform:rotate(${Number.isFinite(Number(track))?Number(track):0}deg)">✈</div>`,iconSize:[28,28],iconAnchor:[14,14]})}
+function airFmt(v,suffix=''){return v===null||v===undefined||v===''?'Não informado':`${v}${suffix}`}
+function airPopup(a){
+ const call=(a.flight||'').trim()||'Sem indicativo';
+ const alt=a.alt_baro==='ground'?'Solo':airFmt(a.alt_baro,' pés');
+ const speed=airFmt(a.gs,' nós');
+ const heading=airFmt(a.track,'°');
+ const rows=[['Matrícula',a.r],['Modelo',a.t||a.type],['ICAO24',a.hex],['Altitude',alt],['Velocidade',speed],['Direção',heading],['Squawk',a.squawk],['Origem',a.from],['Destino',a.to]];
+ return `<div class="air-popup"><strong>${esc(call)}</strong><br><small>${esc(a.r||a.hex||'Aeronave')}</small><hr style="border:0;border-top:1px solid #2b4686">${rows.map(([k,v])=>`<div><small>${k}:</small> ${esc(airFmt(v))}</div>`).join('')}</div>`;
+}
+async function airRefresh(force=false){
+ if(!airMap||airBusy||tab!=='air')return;
+ const now=Date.now();if(!force&&now-airLastFetch<18000)return;
+ airBusy=true;airLastFetch=now;airSetStatus('Consultando posições ADS-B…');
+ try{
+  const c=airMap.getCenter();
+  // A API comunitária consulta até 250 milhas náuticas por requisição.
+  const url=`${AIR_API_PROXY}?lat=${encodeURIComponent(c.lat.toFixed(3))}&lon=${encodeURIComponent(c.lng.toFixed(3))}&dist=250`;
+  if(AIR_API_PROXY.includes('COLE-AQUI'))throw new Error('Falta configurar o proxy da API ADS-B para liberar o acesso pelo navegador.');
+  let res;
+  try{
+    res=await fetch(url,{method:'GET',headers:{'Accept':'application/json','apikey':APP_SB_KEY,'Authorization':`Bearer ${APP_SB_KEY}`},cache:'no-store'});
+  }catch(netErr){
+    throw new Error('Falha de rede/CORS ao chamar a Edge Function ('+AIR_API_PROXY+')');
+  }
+  const rawText=await res.text();
+  let data=null;
+  try{data=JSON.parse(rawText)}catch(_){data=null}
+  if(!res.ok){
+    const detail=data&&(data.error||data.message||data.msg)?` (${data.error||data.message||data.msg})`:(rawText?` (${rawText.slice(0,90)})`:'');
+    throw new Error(res.status===429?'Limite temporário de consultas da fonte ADS-B.':`HTTP ${res.status}${detail}`);
+  }
+  const aircraft=data&&Array.isArray(data.ac)?data.ac:[];
+  const seen=new Set();
+  aircraft.forEach(a=>{
+   if(!Number.isFinite(a.lat)||!Number.isFinite(a.lon))return;
+   const id=a.hex||`${a.lat},${a.lon}`;seen.add(id);
+   const pos=[a.lat,a.lon];
+   if(airMarkers[id]){airMarkers[id].setLatLng(pos);airMarkers[id].setIcon(airPlaneIcon(a.track));airMarkers[id].setPopupContent(airPopup(a));}
+   else airMarkers[id]=L.marker(pos,{icon:airPlaneIcon(a.track),keyboard:true,title:(a.flight||a.r||a.hex||'Aeronave').trim()}).addTo(airMap).bindPopup(airPopup(a));
+  });
+  Object.keys(airMarkers).forEach(id=>{if(!seen.has(id)){airMap.removeLayer(airMarkers[id]);delete airMarkers[id]}});
+  airCount=aircraft.filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)).length;
+  const count=document.getElementById('air-count');if(count)count.textContent=airCount;
+  airSetStatus(`Dados recebidos • ${new Date().toLocaleTimeString('pt-BR')}`);
+ }catch(err){airSetStatus(err.message||'Não foi possível carregar os dados.');}
+ finally{airBusy=false;}
+}
+function airInit(){
+ const el=document.getElementById('airradar-map');if(!el||!window.L)return;
+ if(airTimer){clearInterval(airTimer);airTimer=null;}
+ if(airMap){airMap.remove();airMap=null;airMarkers={};}
+ airMap=L.map(el,{worldCopyJump:true}).setView(AIR_CENTER,4);
+ const osmLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19});
+ let tileErrs=0;
+ osmLayer.on('tileerror',()=>{tileErrs++;if(tileErrs>=4)airSetStatus('Bloco do mapa falhou (verifique rede ou bloqueador)')});
+ osmLayer.addTo(airMap);
+ airMap.on('moveend',()=>airRefresh(true));
+ setTimeout(()=>{if(airMap)airMap.invalidateSize();airRefresh(true)},150);
+ airTimer=setInterval(()=>airRefresh(false),20000);
+}
+function airDestroy(){if(airTimer){clearInterval(airTimer);airTimer=null;}if(airMap){airMap.remove();airMap=null;}airMarkers={};}
+
+function vSob(){
+ return `<h1>Sobre o projeto</h1>
+ <p class="mu">Obrigado por acessar, testar e acompanhar a <b>Estação Base</b>.</p>
+ <div class="card">
+   <h3>Agradecimento</h3>
+   <p class="mu" style="margin:0">Muito obrigado a cada operador, estudante, radioescuta e colega que testa as telas, aponta ajustes e fortalece a comunidade do radioamadorismo.</p>
+ </div>
+ <div class="card">
+   <h3>Projeto novo em desenvolvimento</h3>
+   <p class="mu" style="margin:0">Este é um projeto novo, construído por mim, <b>Felipe</b> (<b>PU2KBO</b>), em São Paulo, e ainda está em desenvolvimento. Novas melhorias, questões, ajustes no mapa e recursos entram aos poucos, então pequenas falhas podem acontecer no caminho.</p>
+ </div>
+ <div class="card">
+   <h3>Aviso importante</h3>
+   <p class="mu" style="margin:0">O app tem caráter educativo e comunitário. Para regras oficiais, exames, licenças e homologação de equipamentos, consulte sempre os canais oficiais da Anatel. 73!</p>
+ </div>`;
+}
+</script>
+<script src="mapa.js" onerror="window.__mapaLoadError=true"></script>
+<script>
+function go(t){
+ if(window.MapaApp&&t!=="map"&&typeof window.MapaApp.destroy==="function"){
+   try{window.MapaApp.destroy()}catch(_){}
+ }
+ if(t!=="air"&&typeof airDestroy==="function"){
+   try{airDestroy()}catch(_){}
+ }
+ tab=t;render();window.scrollTo(0,0);
+}
+function isAuthenticated(){
+ if(!hasSupabaseConfig())return Boolean(LS.get("cad",null));
+ const s=getSbSession();
+ return Boolean(s&&s.access_token);
+}
+function render(){
+ try{
+   const authed=isAuthenticated();
+   if(!authed){
+     $("#app").innerHTML=vAuthGate();
+     $("#nav").innerHTML="";
+     return;
+   }
+   const cad=LS.get("cad",null);
+   if(!cad){
+     $("#app").innerHTML=vCad(true);
+     $("#nav").innerHTML="";
+     return;
+   }
+   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,sob:vSob};
+   const fn=views[tab]||vSim;
+   if(tab==="map"&&typeof vMap!=="function"){
+     $("#app").innerHTML=`<div class="card"><h3>Mapa</h3><p class="mu" style="margin:0">O arquivo mapa.js não carregou ou tem erro de sintaxe. Verifique o mapa.js no repositório.</p></div>`;
+   }else{
+     $("#app").innerHTML=fn();
+   }
+   $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+   if(tab==="map"&&window.MapaApp&&typeof window.MapaApp.init==="function"){
+     try{window.MapaApp.init()}catch(_){}
+   }
+   if(tab==="air"&&typeof airInit==="function"){
+     try{airInit()}catch(_){}
+   }
+ }catch(err){
+   $("#app").innerHTML=`<div class="card"><h3>Erro ao carregar</h3><p class="mu" style="margin:0">${esc(err&&err.message?err.message:String(err))}</p></div>`;
+ }
+}
+(async function boot(){
+ try{
+   if(hasSupabaseConfig()&&getSbSession()?.access_token){
+     const p=await sbLoadProfile();
+     if(p)syncCadFromProfile(p);
+   }
+ }catch(_){}
+ render();
+})();
+</script>
+</body>
+</html>
