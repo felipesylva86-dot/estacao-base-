@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estação Base: guia do radioamador</title>
-<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, condições de tempo e propagação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios, rastreamento da ISS com globo 3D e cadastro do próprio indicativo com cartão QSL. Visual em verde militar com ícones coloridos, pensado para o celular.">
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, condições de tempo e propagação, previsão de passagem da ISS no QTH com globo 3D, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL exportável. Visual em verde militar com ícones coloridos, pensado para o celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12170f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
@@ -84,12 +84,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1b2216;color:#eef1e6}
 .leaflet-container a.leaflet-popup-close-button{color:#eef1e6}
 
-/* ISS 3D */
-#iss-globe-wrap{position:relative;height:360px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#172a45 0%,#080d16 78%);touch-action:none}
+/* ISS 3D + PASSAGENS */
+#iss-globe-wrap{position:relative;height:340px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#172a45 0%,#080d16 78%);touch-action:none}
 .iss-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .iss-kpi{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 .iss-kpi b{display:block;color:var(--ac);font-size:18px;font-family:"Bricolage Grotesque",system-ui,sans-serif}
 .iss-kpi span{font-size:12px;color:var(--mu)}
+.pass-item{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:11px 12px;margin-top:8px}
+.pass-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pass-el{color:var(--ok);font-weight:700;font-size:14px}
 </style>
 </head>
 <body>
@@ -369,13 +372,73 @@ function delCad(){
  if(window.MapaApp&&window.MapaApp.onCadDeleted)window.MapaApp.onCadDeleted();
  sbSignOut();
 }
+function downloadQslPng(){
+ const c=LS.get("cad",null)||{};
+ const canvas=document.createElement("canvas");
+ canvas.width=1080;canvas.height=640;
+ const ctx=canvas.getContext("2d");
+
+ const bgGrad=ctx.createLinearGradient(0,0,1080,640);
+ bgGrad.addColorStop(0,"#3a4a28");
+ bgGrad.addColorStop(1,"#162011");
+ ctx.fillStyle=bgGrad;
+ ctx.fillRect(0,0,1080,640);
+
+ ctx.strokeStyle="#f0a23c";
+ ctx.lineWidth=6;
+ ctx.strokeRect(26,26,1028,588);
+
+ ctx.strokeStyle="rgba(238,241,230,0.22)";
+ ctx.lineWidth=2;
+ ctx.strokeRect(42,42,996,556);
+
+ ctx.fillStyle="#a9b59a";
+ ctx.font="600 22px 'IBM Plex Sans',sans-serif";
+ ctx.fillText("QSL CARD • ESTAÇÃO BASE",76,96);
+
+ ctx.fillStyle="#eef1e6";
+ ctx.font="600 26px 'IBM Plex Sans',sans-serif";
+ ctx.fillText("Estação de",76,158);
+
+ ctx.fillStyle="#f0a23c";
+ ctx.font="700 84px 'Bricolage Grotesque','IBM Plex Sans',sans-serif";
+ ctx.fillText(c.cs||"SEM INDICATIVO",76,252);
+
+ ctx.fillStyle="#eef1e6";
+ ctx.font="600 34px 'IBM Plex Sans',sans-serif";
+ const nomeQth=(c.n||"Operador")+(c.q?` • ${c.q}`:"");
+ ctx.fillText(nomeQth,76,332);
+
+ ctx.fillStyle="#a9b59a";
+ ctx.font="400 26px 'IBM Plex Sans',sans-serif";
+ ctx.fillText(`Classe: ${c.c||"Em estudo"}`,76,386);
+
+ const bm=[...(c.b||[]),...(c.m||[])].join(" • ")||"Bandas e modos não informados";
+ ctx.fillStyle="#eef1e6";
+ ctx.font="400 25px 'IBM Plex Sans',sans-serif";
+ ctx.fillText(bm,76,442);
+
+ ctx.fillStyle="#9bd16f";
+ ctx.font="600 24px 'IBM Plex Sans',sans-serif";
+ ctx.fillText(`Data: ${new Date().toLocaleDateString("pt-BR")}`,76,536);
+
+ ctx.fillStyle="#f0a23c";
+ ctx.font="700 38px 'Bricolage Grotesque','IBM Plex Sans',sans-serif";
+ ctx.fillText("73!",930,540);
+
+ const link=document.createElement("a");
+ const safeName=(c.cs||c.n||"estacao").toLowerCase().replace(/[^a-z0-9_-]+/g,"_");
+ link.download=`qsl-${safeName}.png`;
+ link.href=canvas.toDataURL("image/png");
+ link.click();
+}
 function vCad(g){
  const c=LS.get("cad",null),ed=LS.get("edit",false);
  if(c&&!ed)return `<h1>Meu cadastro</h1><p class="mu">Seu cartão de estação, salvo neste aparelho.</p>
  <div class="qsl"><div class="mu sm">Estação de</div><div class="cs"${c.cs?'':' style="font-size:28px"'}>${esc(c.cs||"Sem indicativo")}</div>
  <p style="margin:0 0 4px"><b>${esc(c.n||"Operador")}</b>${c.q?`, ${esc(c.q)}`:""}</p><p class="mu sm" style="margin:0 0 4px">${esc(c.c)}</p>
  <p class="mu sm" style="margin:0 0 10px">${[...c.b,...c.m].map(esc).join(", ")||"Bandas e modos ainda não informados"}</p><p style="margin:0;color:var(--ac)">73!</p></div>
- <div class="row"><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Sair</button></div>
+ <div class="row"><button class="btn ok" onclick="downloadQslPng()">Baixar QSL (PNG)</button><button class="btn" onclick="editCad()">Editar</button><button class="btn alt" onclick="delCad()">Sair</button></div>
  <p class="mu sm" style="margin-top:14px">Os dados ficam no seu aparelho e sincronizam com seu perfil autenticado quando configurado.</p>`;
  const v=c||{cs:"",n:"",q:"",c:"Em estudo",b:[],m:[]};
  return `<h1>${g?"Bem-vindo à Estação Base":"Cadastro do indicativo"}</h1><p class="mu">${g?"Faça seu cadastro para entrar. ":""}Só o nome é obrigatório. Se você já tem indicativo, coloque aqui. Se não tem, deixe em branco.</p>
@@ -472,14 +535,16 @@ function airInit(){
 }
 function airDestroy(){if(airTimer){clearInterval(airTimer);airTimer=null;}if(airMap){airMap.remove();airMap=null;}airMarkers={};}
 
-/* ISS 3D + TELEMETRIA */
+/* ISS 3D + TELEMETRIA + PREVISÃO DE PASSAGEM NO QTH */
 let issScene=null,issCam=null,issRen=null,issEarth=null,issMarker=null,issOrbitLine=null,issRaf=null,issPoll=null;
 let issSpin=true,issDragging=false,issPrevX=0,issPrevY=0,issRotX=0.25,issRotY=0;
 let issState={lat:-23.55,lon:-46.63,alt:418,vel:27600,vis:"órbita ativa",ts:"aguardando"};
+let issQth=LS.get("iss_qth",{lat:-23.329,lon:-46.725,label:"Franco da Rocha, SP (padrão)",gps:false});
+let issPasses=[];
 
 function vIss(){
  return `<h1>Estação Espacial (ISS)</h1>
- <p class="mu">Rastreamento orbital da ISS com globo 3D girando. Arraste o globo com o dedo para girar ou use os botões.</p>
+ <p class="mu">Rastreamento orbital da ISS com globo 3D girando e previsão de passagens no seu QTH.</p>
  <div class="card">
   <div class="air-head">
    <div><b>TELEMETRIA ORBITAL</b><div class="air-live" id="iss-status">Sincronizando posição…</div></div>
@@ -500,6 +565,14 @@ function vIss(){
   <p class="mu sm" id="iss-upd" style="margin:10px 0 0">Última leitura: ${esc(issState.ts)}</p>
  </div>
  <div class="card">
+  <div class="air-head">
+   <div><b>PASSAGENS NO SEU QTH</b><div class="mu sm" id="iss-qth-label">QTH: ${esc(issQth.label)} (${issQth.lat.toFixed(2)}°, ${issQth.lon.toFixed(2)}°)</div></div>
+   <button type="button" class="btn alt" style="padding:9px 13px;font-size:14px" onclick="issUseGps()">Usar meu GPS</button>
+  </div>
+  <div id="iss-passes-list">${issRenderPasses()}</div>
+  <p class="mu sm" style="margin:10px 0 0">Estimativa orbital baseada na posição e inclinação (~51,6°) da ISS nas próximas 24 horas.</p>
+ </div>
+ <div class="card">
   <h3>Rádio e escuta na ISS</h3>
   <p class="mu sm" style="margin:0 0 8px">Em operações ARISS e pacotes/APRS na banda de 2 metros (VHF), costumam aparecer frequências na faixa de <b>145.800 MHz</b> (voz/SSTV/repeater quando ativo) e <b>145.825 MHz</b> (APRS). Confirme sempre a atividade e a norma vigente antes de transmitir.</p>
   <p class="mu sm" style="margin:0">Como a ISS orbita a ~400 km de altitude, as janelas de visada sobre uma mesma localidade duram em média de 5 a 10 minutos.</p>
@@ -507,6 +580,89 @@ function vIss(){
 }
 
 function issSetStatus(txt){const e=document.getElementById("iss-status");if(e)e.textContent=txt}
+
+function issCalcPasses(){
+ const periodSec=92.68*60;
+ const inc=51.6*Math.PI/180;
+ const rEarth=6371,rSat=rEarth+(issState.alt||418);
+ const nowMs=Date.now();
+ const baseLat=(issState.lat||-23.55)*Math.PI/180;
+ const baseLon=(issState.lon||-46.63)*Math.PI/180;
+ const phase0=Math.atan2(Math.sin(baseLat),Math.cos(baseLat)*Math.sin(baseLon));
+ const qLat=issQth.lat*Math.PI/180,qLon=issQth.lon*Math.PI/180;
+
+ function elevAt(dtSec){
+  const phase=phase0+(2*Math.PI*dtSec)/periodSec;
+  const sLat=Math.asin(Math.sin(inc)*Math.sin(phase));
+  const earthRot=(2*Math.PI*dtSec)/86164;
+  const sLon=((baseLon+Math.atan2(Math.cos(inc)*Math.sin(phase),Math.cos(phase))-earthRot+Math.PI*3)%(Math.PI*2))-Math.PI;
+  const dLon=sLon-qLon;
+  const cosC=Math.sin(qLat)*Math.sin(sLat)+Math.cos(qLat)*Math.cos(sLat)*Math.cos(dLon);
+  const clamped=Math.max(-1,Math.min(1,cosC));
+  const angDist=Math.acos(clamped);
+  const dist=Math.sqrt(rEarth*rEarth+rSat*rSat-2*rEarth*rSat*clamped);
+  if(dist<1e-6)return 90;
+  const sinEl=(rSat*Math.cos(angDist)-rEarth)/dist;
+  return Math.asin(Math.max(-1,Math.min(1,sinEl)))*180/Math.PI;
+ }
+
+ const found=[];
+ const step=15;
+ const maxSec=24*3600;
+ let prevEl=elevAt(0);
+ let activeStart=null,maxEl=-90;
+
+ for(let t=step;t<=maxSec;t+=step){
+  const el=elevAt(t);
+  if(el>=10&&activeStart===null){activeStart=t;maxEl=el}
+  else if(el>=10&&activeStart!==null){if(el>maxEl)maxEl=el}
+  else if(el<10&&activeStart!==null){
+   const durMin=Math.max(1,Math.round((t-activeStart)/60));
+   found.push({startMs:nowMs+activeStart*1000,durMin,maxEl:Math.round(maxEl)});
+   activeStart=null;maxEl=-90;
+   if(found.length>=5)break;
+  }
+  prevEl=el;
+ }
+ issPasses=found;
+}
+
+function issRenderPasses(){
+ if(!issPasses.length)issCalcPasses();
+ if(!issPasses.length)return `<p class="mu sm" style="margin:8px 0 0">Nenhuma passagem acima de 10° detectada nas próximas horas.</p>`;
+ return issPasses.map((p,idx)=>{
+  const dt=new Date(p.startMs);
+  const dia=dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const hora=dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return `<div class="pass-item">
+   <div class="pass-top">
+    <b>#${idx+1} • ${dia} às ${hora}</b>
+    <span class="pass-el">Máx ~${p.maxEl}°</span>
+   </div>
+   <div class="mu sm" style="margin-top:4px">Duração estimada no horizonte: ~${p.durMin} min</div>
+  </div>`;
+ }).join("");
+}
+
+function issUseGps(){
+ const lbl=document.getElementById("iss-qth-label");
+ if(!navigator.geolocation){if(lbl)lbl.textContent="GPS indisponível neste aparelho.";return}
+ if(lbl)lbl.textContent="Obtendo localização GPS…";
+ navigator.geolocation.getCurrentPosition(
+  pos=>{
+   issQth={lat:pos.coords.latitude,lon:pos.coords.longitude,label:"Seu local (GPS)",gps:true};
+   LS.set("iss_qth",issQth);
+   issCalcPasses();
+   if(lbl)lbl.textContent=`QTH: ${issQth.label} (${issQth.lat.toFixed(2)}°, ${issQth.lon.toFixed(2)}°)`;
+   const list=document.getElementById("iss-passes-list");
+   if(list)list.innerHTML=issRenderPasses();
+  },
+  ()=>{
+   if(lbl)lbl.textContent=`QTH: ${issQth.label} (${issQth.lat.toFixed(2)}°, ${issQth.lon.toFixed(2)}°) • Permissão negada`;
+  },
+  {enableHighAccuracy:true,timeout:12000}
+ );
+}
 
 function issUpdateDom(){
  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val};
@@ -518,6 +674,8 @@ function issUpdateDom(){
  set("iss-upd",`Última leitura: ${issState.ts}`);
  const sb=document.getElementById("iss-spin-btn");
  if(sb){sb.textContent=issSpin?"Rotação: LIGADA":"Rotação: PAUSADA";sb.classList.toggle("active",issSpin)}
+ const list=document.getElementById("iss-passes-list");
+ if(list)list.innerHTML=issRenderPasses();
 }
 
 function issLatLonToVec(lat,lon,r){
@@ -588,7 +746,8 @@ function issInit(){
  const wrap=document.getElementById("iss-globe-wrap");
  if(!wrap||!window.THREE)return;
  issDestroy();
- const w=wrap.clientWidth||320,h=wrap.clientHeight||360;
+ issCalcPasses();
+ const w=wrap.clientWidth||320,h=wrap.clientHeight||340;
  issScene=new THREE.Scene();
  issCam=new THREE.PerspectiveCamera(45,w/h,0.1,100);
  issCam.position.set(0,0.4,2.85);
@@ -676,12 +835,14 @@ async function issFetch(force=false){
     vis:d.visibility==="daylight"?"Luz solar":"Sombra / Eclipse",
     ts:new Date().toLocaleTimeString("pt-BR")
    };
+   issCalcPasses();
    issBuildOrbitLine();
    issPositionMarker();
    issUpdateDom();
    issSetStatus("Posição orbital atualizada");
   }
  }catch(_){
+  issCalcPasses();
   issState.ts=new Date().toLocaleTimeString("pt-BR")+" (simulação local)";
   issUpdateDom();
   issSetStatus("Sem conexão com telemetria externa • exibindo última posição");
@@ -764,7 +925,7 @@ function vSob(){
  </div>
  <div class="card">
    <h3>Projeto novo em desenvolvimento</h3>
-   <p class="mu" style="margin:0">Este é um projeto novo, construído por mim, <b>Felipe</b> (<b>PU2KBO</b>), em São Paulo, e ainda está em desenvolvimento. Novas melhorias, questões, ajustes no mapa e recursos entram aos poucos, então pequenas falhas podem acontecer no caminho.</p>
+   <p class="mu" style="margin:0">Este é um projeto novo, construído por mim, <b>Felipe</b> (<b>PY2KBO</b>), em São Paulo, e ainda está em desenvolvimento. Novas melhorias, questões, ajustes no mapa e recursos entram aos poucos, então pequenas falhas podem acontecer no caminho.</p>
  </div>
  <div class="card">
    <h3>Aviso importante</h3>
@@ -865,7 +1026,7 @@ function render(){
  I.cond='<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>';
  var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",iss:"#7ce8ff",sob:"#e0b88a"};
  var HOMI=["sob","ind","globe","warn","ok"];
- var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],iss:["iss","Estação Espacial (ISS)","Globo 3D e órbita ao vivo"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
+ var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],iss:["iss","Estação Espacial (ISS)","Globo 3D e passagens no QTH"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
  var WAVES='<svg class="w" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M30 80a20 20 0 0 1 40 0"/><path d="M15 80a35 35 0 0 1 70 0"/><path d="M0 80a50 50 0 0 1 100 0"/></svg>';
  function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
  function keyOf(b){var m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");return m?m[1]:null}
