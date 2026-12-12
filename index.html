@@ -43,7 +43,7 @@ a{color:var(--ac)}
 footer{max-width:640px;margin:0 auto;padding:6px 18px 22px;text-align:center;color:var(--mu);font-size:14px}footer b{color:var(--ac);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px;letter-spacing:.02em}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:var(--s1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:1000}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.1;min-width:80px;background:none;border:0;border-top:3px solid transparent;margin-top:-1px;color:var(--mu);font:inherit;font-size:11px;padding:11px 2px 10px;cursor:pointer}
-nav button svg{width:22px;height:22px;color:var(--c,var(--mu))}
+nav button svg{width:22px;height:22px;flex-shrink:0;color:var(--c,var(--mu))}
 nav button[aria-current=true]{color:var(--c,var(--ac));border-top-color:var(--c,var(--ac))}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 
@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 /* MAPAS NO ESTILO NOTURNO AZUL-MARINHO (SEM API KEY) */
 .leaflet-container{background:#132238}
 #map .leaflet-tile-pane,
+#mapBox .leaflet-tile-pane,
 #airradar-map .leaflet-tile-pane,
 .leaflet-pane .leaflet-tile-pane{filter:invert(100%) hue-rotate(185deg) brightness(0.84) contrast(1.12) saturate(0.8)}
 
@@ -558,12 +559,14 @@ function render(){
    if(!authed){
      $("#app").innerHTML=vAuthGate();
      $("#nav").innerHTML="";
+     if(typeof window.__ebApplyIcons==="function"){try{window.__ebApplyIcons()}catch(_){}}
      return;
    }
    const cad=LS.get("cad",null);
    if(!cad){
      $("#app").innerHTML=vCad(true);
      $("#nav").innerHTML="";
+     if(typeof window.__ebApplyIcons==="function"){try{window.__ebApplyIcons()}catch(_){}}
      return;
    }
    const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,cond:vCond,sob:vSob};
@@ -574,6 +577,7 @@ function render(){
      $("#app").innerHTML=fn();
    }
    $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+   if(typeof window.__ebApplyIcons==="function"){try{window.__ebApplyIcons()}catch(_){}}
    if(tab==="cond"&&typeof condGo==="function"){try{condGo()}catch(_){}}
    if(tab==="sim"&&window.SimuladoAnatel&&typeof window.SimuladoAnatel.mountAuto==="function"){
      try{window.SimuladoAnatel.mountAuto()}catch(_){}
@@ -607,4 +611,45 @@ function render(){
   tri:'<path d="M4 21V4"/><path d="M4 5h13l-2.5 3.5L17 12H4"/>',
   ind:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   hom:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  cad:'<circle cx="12" cy="8" r="4
+  cad:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  air:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  sob:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  radio:'<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  warn:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  ok:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
+ };
+ I.cond='<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>';
+ var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",sob:"#e0b88a"};
+ var HOMI=["sob","ind","globe","warn","ok"];
+ var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
+ var WAVES='<svg class="w" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M30 80a20 20 0 0 1 40 0"/><path d="M15 80a35 35 0 0 1 70 0"/><path d="M0 80a50 50 0 0 1 100 0"/></svg>';
+ function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+ function keyOf(b){var m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");return m?m[1]:null}
+ function apply(){
+  var app=document.getElementById("app"),nav=document.getElementById("nav");if(!app)return;
+  var key="auth";
+  if(nav){
+   var cur=nav.querySelector('button[aria-current="true"]');if(cur&&keyOf(cur))key=keyOf(cur);
+   nav.querySelectorAll("button").forEach(function(b){
+    var k=keyOf(b);
+    if(k&&I[k]){b.style.setProperty("--c",SEC[k]);if(!b.querySelector("svg"))b.insertAdjacentHTML("afterbegin",svg(I[k]))}
+   });
+  }
+  if(HERO[key]&&!app.querySelector(".eb-hero")){
+   var h=HERO[key];
+   app.insertAdjacentHTML("afterbegin",'<div class="eb-hero" style="--c:'+SEC[key]+'">'+WAVES+'<div class="ic">'+svg(I[h[0]])+'</div><div><b>'+h[1]+'</b><span class="t">'+h[2]+'</span></div></div>');
+  }
+  if(key==="hom")app.querySelectorAll(".card h3").forEach(function(h,i){if(!h.querySelector(".eb-ico")&&HOMI[i])h.insertAdjacentHTML("afterbegin",'<span class="eb-ico">'+svg(I[HOMI[i]])+'</span>')});
+  if(key==="tri")app.querySelectorAll(".card.step h3").forEach(function(h,i){if(!h.querySelector(".eb-num"))h.insertAdjacentHTML("afterbegin",'<span class="eb-num">'+(i+1)+'</span>')});
+ }
+ window.__ebApplyIcons=apply;
+ function start(){
+  var app=document.getElementById("app"),nav=document.getElementById("nav");if(!app)return;
+  var mo=new MutationObserver(apply);mo.observe(app,{childList:true});if(nav)mo.observe(nav,{childList:true});apply();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body>
+</html>
