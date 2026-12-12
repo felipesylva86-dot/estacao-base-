@@ -503,20 +503,28 @@ function condBands(sfi,kp){
  const pen=kp>=5?2:kp>=4?1:0,L=n=>Math.max(0,Math.min(2,n-pen));
  return [["80 e 40 m",L(1),L(2)],["30 e 20 m",L(2),L(sfi>=90?2:1)],["17 e 15 m",L(sfi>=110?2:sfi>=85?1:0),L(sfi>=150?1:0)],["12 e 10 m",L(sfi>=150?2:sfi>=115?1:0),L(sfi>=180?1:0)]];
 }
+async function condJson(urls){let last;for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}catch(e){last=e}}throw last}
 async function condProp(){
  const o=$("#cond-p");if(!o)return;
  try{
-  const [k,f]=await Promise.all([fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json").then(r=>r.json()),fetch("https://services.swpc.noaa.gov/products/summary/10cm-flux.json").then(r=>r.json())]);
-  const kp=parseFloat(k[k.length-1][1]),sfi=parseFloat(f.Flux);
-  if(!isFinite(kp)||!isFinite(sfi))throw new Error("dados");
+  const [k,f]=await Promise.all([
+   condJson(["https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json","https://services.swpc.noaa.gov/json/planetary_k_index_1m.json"]),
+   condJson(["https://services.swpc.noaa.gov/products/summary/10cm-flux.json","https://services.swpc.noaa.gov/json/f107_cm_flux.json"])
+  ]);
+  const lk=Array.isArray(k)?k[k.length-1]:k;
+  const kp=parseFloat(Array.isArray(lk)?lk[1]:(lk.Kp??lk.estimated_kp??lk.kp_index));
+  const lf=Array.isArray(f)?f[f.length-1]:f;
+  const sfi=parseFloat(lf.Flux??lf.flux);
+  if(!isFinite(kp)||!isFinite(sfi))throw new Error("formato dos dados");
   const N=["Ruim","Regular","Boa"],C=["var(--bd)","var(--ac)","var(--ok)"];
   const pill=n=>`<span style="color:${C[n]};font-weight:600">${N[n]}</span>`;
   o.innerHTML=`<h3>Propagação em HF</h3>
-  <p class="mu sm" style="margin:0 0 10px">Fluxo solar (SFI): <b style="color:var(--tx)">${Math.round(sfi)}</b> • Índice K: <b style="color:var(--tx)">${kp}</b> ${kp>=5?"(tempestade geomagnética)":kp>=4?"(ativo)":"(calmo)"}</p>
+  <p class="mu sm" style="margin:0 0 10px">Fluxo solar (SFI): <b style="color:var(--tx)">${Math.round(sfi)}</b> • Índice K: <b style="color:var(--tx)">${nf1(kp)}</b> ${kp>=5?"(tempestade geomagnética)":kp>=4?"(ativo)":"(calmo)"}</p>
   <div class="tw"><table><tr><th>Bandas</th><th>Dia</th><th>Noite</th></tr>${condBands(sfi,kp).map(r=>`<tr><td>${r[0]}</td><td>${pill(r[1])}</td><td>${pill(r[2])}</td></tr>`).join("")}</table></div>
   <p class="mu sm" style="margin:10px 0 0">Estimativa simplificada, feita a partir do fluxo solar e do índice K da NOAA. Não substitui uma previsão de propagação detalhada. Veja também o <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL</a>.</p>`;
- }catch(e){o.innerHTML=`<h3>Propagação em HF</h3><p class="mu" style="margin:0">Não consegui buscar os dados solares agora. Consulte direto o <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">SWPC da NOAA</a> ou o <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL</a>.</p>`}
+ }catch(e){o.innerHTML=`<h3>Propagação em HF</h3><p class="mu" style="margin:0">Não consegui buscar os dados solares agora. Consulte direto o <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">SWPC da NOAA</a> ou o <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL</a>.</p><p class="mu sm" style="margin:8px 0 0">Detalhe técnico: ${esc(String(e&&e.message||e))}</p>`}
 }
+function nf1(x){return (Math.round(x*10)/10).toString().replace(".",",")}
 function condGo(){condWx();condProp()}
 function vCond(){
  return `<h1>Condições</h1><p class="mu">Tempo no seu local e propagação das bandas de HF.</p>
