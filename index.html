@@ -3,13 +3,29 @@
 <head>
 <meta charset="utf-8">
 <title>Estação Base: guia do radioamador</title>
-<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em verde militar com ícones coloridos, pensado para o celular.">
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, condições de tempo e propagação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em verde militar com ícones coloridos, pensado para o celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12170f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="mapa.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+/* Mapas em modo escuro: troca o mapa padrão do OpenStreetMap pelo CARTO Dark em todos os mapas do site */
+(function(){
+ if(!window.L||!L.tileLayer)return;
+ var orig=L.tileLayer;
+ var dark=function(url,opts){
+  if(typeof url==="string"&&url.indexOf("tile.openstreetmap.org")>-1){
+   url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+   opts=Object.assign({},opts||{},{subdomains:"abcd",maxZoom:20,attribution:"&copy; OpenStreetMap contributors &copy; CARTO"});
+  }
+  return orig.call(L,url,opts);
+ };
+ Object.keys(orig).forEach(function(k){dark[k]=orig[k]});
+ L.tileLayer=dark;
+})();
+</script>
 <style>
 :root{--bg:#12170f;--s1:#1b2216;--s2:#262f1e;--ln:#3d4a2f;--tx:#eef1e6;--mu:#a9b59a;--ac:#f0a23c;--ok:#9bd16f;--bd:#ff7b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
@@ -42,7 +58,7 @@ label.f{display:block;margin:14px 0 5px;color:var(--mu);font-size:14px}
 a{color:var(--ac)}
 footer{max-width:640px;margin:0 auto;padding:6px 18px 22px;text-align:center;color:var(--mu);font-size:14px}footer b{color:var(--ac);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px;letter-spacing:.02em}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:var(--s1);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:1000}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.1;min-width:64px;background:none;border:0;border-top:3px solid transparent;margin-top:-1px;color:var(--mu);font:inherit;font-size:11px;padding:11px 2px 10px;cursor:pointer}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.1;min-width:80px;background:none;border:0;border-top:3px solid transparent;margin-top:-1px;color:var(--mu);font:inherit;font-size:11px;padding:11px 2px 10px;cursor:pointer}
 nav button svg{width:22px;height:22px;color:var(--c,var(--mu))}
 nav button[aria-current=true]{color:var(--c,var(--ac));border-top-color:var(--c,var(--ac))}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -89,7 +105,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["air","Air Radar"],["sob","Sobre"]];
+const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["air","Air Radar"],["cond","Condições"],["sob","Sobre"]];
 let tab="sim",qz=null,authMode="login",authMsg="";
 
 function getSbSession(){return LS.get("sb_auth_session",null)}
@@ -457,6 +473,53 @@ function airInit(){
 }
 function airDestroy(){if(airTimer){clearInterval(airTimer);airTimer=null;}if(airMap){airMap.remove();airMap=null;}airMarkers={};}
 
+function wxText(c){if(c===0)return"Céu limpo";if(c<=3)return"Parcialmente nublado";if(c===45||c===48)return"Neblina";if(c>=51&&c<=57)return"Garoa";if(c>=61&&c<=67)return"Chuva";if(c>=71&&c<=77)return"Neve";if(c>=80&&c<=82)return"Pancadas de chuva";if(c>=95)return"Tempestade com raios";return"Tempo variável"}
+function condLoc(){return LS.get("cond_loc",{lat:-23.55,lon:-46.63,gps:false})}
+function condGps(){
+ if(!navigator.geolocation){const o=$("#cond-w");if(o)o.innerHTML=`<p class="mu" style="margin:0">Este aparelho não permite localização aqui. Mostrando São Paulo.</p>`;return}
+ navigator.geolocation.getCurrentPosition(p=>{LS.set("cond_loc",{lat:p.coords.latitude,lon:p.coords.longitude,gps:true});condGo()},()=>{const o=$("#cond-w");if(o)o.innerHTML=`<p class="mu" style="margin:0">Não consegui sua localização. Libere o acesso no navegador e tente de novo.</p>`});
+}
+async function condWx(){
+ const L=condLoc(),o=$("#cond-w");if(!o)return;
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${L.lat.toFixed(3)}&longitude=${L.lon.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&timezone=auto`;
+  const r=await fetch(u);if(!r.ok)throw new Error("http");
+  const d=(await r.json()).current,code=d.weather_code,gust=d.wind_gusts_10m||0;
+  let tip="Bom para operar ao ar livre.",bad=false;
+  if(code>=95){tip="Tempestade com risco de raios. Não monte nem use antena externa e desconecte os cabos.";bad=true}
+  else if(gust>=40){tip="Vento forte. Cuidado com mastros, varetas e antenas altas.";bad=true}
+  else if(d.precipitation>0||(code>=51&&code<=82)){tip="Chuva. Proteja conectores e equipamentos.";bad=true}
+  o.innerHTML=`<h3>Tempo agora ${L.gps?"no seu local":"em São Paulo"}</h3>
+  <div style="display:flex;align-items:baseline;gap:12px"><b style="font-size:38px;color:var(--ac);font-family:'Bricolage Grotesque',system-ui,sans-serif">${Math.round(d.temperature_2m)}°C</b><span class="mu">${wxText(code)}</span></div>
+  <p class="mu sm" style="margin:6px 0 10px">Sensação ${Math.round(d.apparent_temperature)}°C • Umidade ${d.relative_humidity_2m}% • Vento ${Math.round(d.wind_speed_10m)} km/h, rajadas de ${Math.round(gust)}</p>
+  <p style="margin:0;color:${bad?"var(--bd)":"var(--ok)"}"><b>${tip}</b></p>`;
+ }catch(e){o.innerHTML=`<h3>Tempo</h3><p class="mu" style="margin:0">Não consegui buscar o tempo agora. Tente atualizar.</p>`}
+}
+function condBands(sfi,kp){
+ const pen=kp>=5?2:kp>=4?1:0,L=n=>Math.max(0,Math.min(2,n-pen));
+ return [["80 e 40 m",L(1),L(2)],["30 e 20 m",L(2),L(sfi>=90?2:1)],["17 e 15 m",L(sfi>=110?2:sfi>=85?1:0),L(sfi>=150?1:0)],["12 e 10 m",L(sfi>=150?2:sfi>=115?1:0),L(sfi>=180?1:0)]];
+}
+async function condProp(){
+ const o=$("#cond-p");if(!o)return;
+ try{
+  const [k,f]=await Promise.all([fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json").then(r=>r.json()),fetch("https://services.swpc.noaa.gov/products/summary/10cm-flux.json").then(r=>r.json())]);
+  const kp=parseFloat(k[k.length-1][1]),sfi=parseFloat(f.Flux);
+  if(!isFinite(kp)||!isFinite(sfi))throw new Error("dados");
+  const N=["Ruim","Regular","Boa"],C=["var(--bd)","var(--ac)","var(--ok)"];
+  const pill=n=>`<span style="color:${C[n]};font-weight:600">${N[n]}</span>`;
+  o.innerHTML=`<h3>Propagação em HF</h3>
+  <p class="mu sm" style="margin:0 0 10px">Fluxo solar (SFI): <b style="color:var(--tx)">${Math.round(sfi)}</b> • Índice K: <b style="color:var(--tx)">${kp}</b> ${kp>=5?"(tempestade geomagnética)":kp>=4?"(ativo)":"(calmo)"}</p>
+  <div class="tw"><table><tr><th>Bandas</th><th>Dia</th><th>Noite</th></tr>${condBands(sfi,kp).map(r=>`<tr><td>${r[0]}</td><td>${pill(r[1])}</td><td>${pill(r[2])}</td></tr>`).join("")}</table></div>
+  <p class="mu sm" style="margin:10px 0 0">Estimativa simplificada, feita a partir do fluxo solar e do índice K da NOAA. Não substitui uma previsão de propagação detalhada. Veja também o <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL</a>.</p>`;
+ }catch(e){o.innerHTML=`<h3>Propagação em HF</h3><p class="mu" style="margin:0">Não consegui buscar os dados solares agora. Consulte direto o <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">SWPC da NOAA</a> ou o <a href="https://www.hamqsl.com/solar.html" target="_blank" rel="noopener">HamQSL</a>.</p>`}
+}
+function condGo(){condWx();condProp()}
+function vCond(){
+ return `<h1>Condições</h1><p class="mu">Tempo no seu local e propagação das bandas de HF.</p>
+ <div class="row" style="margin:0 0 14px"><button class="btn" onclick="condGo()">Atualizar</button><button class="btn alt" onclick="condGps()">Usar minha localização</button></div>
+ <div id="cond-w" class="card"><p class="mu" style="margin:0">Carregando o tempo…</p></div>
+ <div id="cond-p" class="card"><p class="mu" style="margin:0">Carregando a propagação…</p></div>`;
+}
 function vSob(){
  return `<h1>Sobre o projeto</h1>
  <p class="mu">Obrigado por acessar, testar e acompanhar a <b>Estação Base</b>.</p>
@@ -505,7 +568,7 @@ function render(){
      $("#nav").innerHTML="";
      return;
    }
-   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,sob:vSob};
+   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,cond:vCond,sob:vSob};
    const fn=views[tab]||vSim;
    if(tab==="map"&&typeof vMap!=="function"){
      $("#app").innerHTML=`<div class="card"><h3>Mapa</h3><p class="mu" style="margin:0">O arquivo mapa.js não carregou ou tem erro de sintaxe. Verifique o mapa.js no repositório.</p></div>`;
@@ -513,6 +576,7 @@ function render(){
      $("#app").innerHTML=fn();
    }
    $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+   if(tab==="cond"&&typeof condGo==="function"){try{condGo()}catch(_){}}
    if(tab==="sim"&&window.SimuladoAnatel&&typeof window.SimuladoAnatel.mountAuto==="function"){
      try{window.SimuladoAnatel.mountAuto()}catch(_){}
    }
@@ -553,9 +617,10 @@ function render(){
   warn:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   ok:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
  };
- var SEC={auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",sob:"#e0b88a"};
+ I.cond='<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>';
+ var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",sob:"#e0b88a"};
  var HOMI=["sob","ind","globe","warn","ok"];
- var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"]};
+ var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
  var WAVES='<svg class="w" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M30 80a20 20 0 0 1 40 0"/><path d="M15 80a35 35 0 0 1 70 0"/><path d="M0 80a50 50 0 0 1 100 0"/></svg>';
  function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
  function keyOf(b){var m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");return m?m[1]:null}
