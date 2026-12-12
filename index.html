@@ -10,22 +10,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="mapa.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script>
-/* Mapas em modo escuro: troca o mapa padrão do OpenStreetMap pelo CARTO Dark em todos os mapas do site */
-(function(){
- if(!window.L||!L.tileLayer)return;
- var orig=L.tileLayer;
- var dark=function(url,opts){
-  if(typeof url==="string"&&url.indexOf("tile.openstreetmap.org")>-1){
-   url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-   opts=Object.assign({},opts||{},{subdomains:"abcd",maxZoom:20,attribution:"&copy; OpenStreetMap contributors &copy; CARTO"});
-  }
-  return orig.call(L,url,opts);
- };
- Object.keys(orig).forEach(function(k){dark[k]=orig[k]});
- L.tileLayer=dark;
-})();
-</script>
 <style>
 :root{--bg:#12170f;--s1:#1b2216;--s2:#262f1e;--ln:#3d4a2f;--tx:#eef1e6;--mu:#a9b59a;--ac:#f0a23c;--ok:#9bd16f;--bd:#ff7b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
@@ -74,12 +58,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .eb-ico svg{width:20px;height:20px}
 .eb-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:#12170f;font-size:13px;margin-right:8px;vertical-align:1px;text-decoration:none}
 
-/* MAPAS NO ESTILO NOTURNO AZUL-MARINHO */
-.leaflet-container{background:#25324a}
-.leaflet-tile-pane{filter:sepia(1) hue-rotate(180deg) saturate(1.8) brightness(1.05)}
+/* MAPAS NO ESTILO NOTURNO AZUL-MARINHO (SEM API KEY) */
+.leaflet-container{background:#132238}
+#map .leaflet-tile-pane,
+#airradar-map .leaflet-tile-pane,
+.leaflet-pane .leaflet-tile-pane{filter:invert(100%) hue-rotate(185deg) brightness(0.84) contrast(1.12) saturate(0.8)}
 
 /* AIR RADAR */
-#airradar-map{height:62vh;min-height:390px;max-height:680px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#25324a;z-index:1}
+#airradar-map{height:62vh;min-height:390px;max-height:680px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#132238;z-index:1}
 .air-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .air-live{display:inline-flex;align-items:center;gap:7px;color:var(--ok);font-size:12px;font-weight:600}
 .air-live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
@@ -621,44 +607,4 @@ function render(){
   tri:'<path d="M4 21V4"/><path d="M4 5h13l-2.5 3.5L17 12H4"/>',
   ind:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   hom:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  cad:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-  air:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
-  sob:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
-  radio:'<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
-  globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
-  warn:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-  ok:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
- };
- I.cond='<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>';
- var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",sob:"#e0b88a"};
- var HOMI=["sob","ind","globe","warn","ok"];
- var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
- var WAVES='<svg class="w" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M30 80a20 20 0 0 1 40 0"/><path d="M15 80a35 35 0 0 1 70 0"/><path d="M0 80a50 50 0 0 1 100 0"/></svg>';
- function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
- function keyOf(b){var m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");return m?m[1]:null}
- function apply(){
-  var app=document.getElementById("app"),nav=document.getElementById("nav");if(!app)return;
-  var key="auth";
-  if(nav){
-   var cur=nav.querySelector('button[aria-current="true"]');if(cur&&keyOf(cur))key=keyOf(cur);
-   nav.querySelectorAll("button").forEach(function(b){
-    var k=keyOf(b);
-    if(k&&I[k]){b.style.setProperty("--c",SEC[k]);if(!b.querySelector("svg"))b.insertAdjacentHTML("afterbegin",svg(I[k]))}
-   });
-  }
-  if(HERO[key]&&!app.querySelector(".eb-hero")){
-   var h=HERO[key];
-   app.insertAdjacentHTML("afterbegin",'<div class="eb-hero" style="--c:'+SEC[key]+'">'+WAVES+'<div class="ic">'+svg(I[h[0]])+'</div><div><b>'+h[1]+'</b><span class="t">'+h[2]+'</span></div></div>');
-  }
-  if(key==="hom")app.querySelectorAll(".card h3").forEach(function(h,i){if(!h.querySelector(".eb-ico")&&HOMI[i])h.insertAdjacentHTML("afterbegin",'<span class="eb-ico">'+svg(I[HOMI[i]])+'</span>')});
-  if(key==="tri")app.querySelectorAll(".card.step h3").forEach(function(h,i){if(!h.querySelector(".eb-num"))h.insertAdjacentHTML("afterbegin",'<span class="eb-num">'+(i+1)+'</span>')});
- }
- function start(){
-  var app=document.getElementById("app"),nav=document.getElementById("nav");if(!app)return;
-  var mo=new MutationObserver(apply);mo.observe(app,{childList:true});if(nav)mo.observe(nav,{childList:true});apply();
- }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-})();
-</script>
-</body>
-</html>
+  cad:'<circle cx="12" cy="8" r="4
