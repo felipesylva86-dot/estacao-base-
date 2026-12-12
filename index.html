@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Estação Base: guia do radioamador</title>
-<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, condições de tempo e propagação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios e cadastro do próprio indicativo com cartão QSL. Visual em verde militar com ícones coloridos, pensado para o celular.">
+<meta name="claude:search" content="Guia de estudo para quem quer virar radioamador no Brasil. Tem simulado de prova com explicação, mapa de radioamadores, radar de aeronaves, condições de tempo e propagação, trilha de burocracia, consulta de indicativos, guia de homologação de rádios, rastreamento da ISS com globo 3D e cadastro do próprio indicativo com cartão QSL. Visual em verde militar com ícones coloridos, pensado para o celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12170f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="mapa.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js" crossorigin=""></script>
 <style>
 :root{--bg:#12170f;--s1:#1b2216;--s2:#262f1e;--ln:#3d4a2f;--tx:#eef1e6;--mu:#a9b59a;--ac:#f0a23c;--ok:#9bd16f;--bd:#ff7b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
@@ -82,6 +83,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .air-controls button.active{background:var(--ac);color:#12170f}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1b2216;color:#eef1e6}
 .leaflet-container a.leaflet-popup-close-button{color:#eef1e6}
+
+/* ISS 3D */
+#iss-globe-wrap{position:relative;height:360px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#172a45 0%,#080d16 78%);touch-action:none}
+.iss-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.iss-kpi{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
+.iss-kpi b{display:block;color:var(--ac);font-size:18px;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.iss-kpi span{font-size:12px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -96,7 +104,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const TABS=[["sim","Simulado"],["map","Mapa"],["cond","Condições"],["air","Air Radar"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["sob","Sobre"]];
+const TABS=[["sim","Simulado"],["map","Mapa"],["cond","Condições"],["air","Air Radar"],["iss","ISS"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["sob","Sobre"]];
 let tab="sim",qz=null,authMode="login",authMsg="";
 
 function getSbSession(){return LS.get("sb_auth_session",null)}
@@ -464,6 +472,234 @@ function airInit(){
 }
 function airDestroy(){if(airTimer){clearInterval(airTimer);airTimer=null;}if(airMap){airMap.remove();airMap=null;}airMarkers={};}
 
+/* ISS 3D + TELEMETRIA */
+let issScene=null,issCam=null,issRen=null,issEarth=null,issMarker=null,issOrbitLine=null,issRaf=null,issPoll=null;
+let issSpin=true,issDragging=false,issPrevX=0,issPrevY=0,issRotX=0.25,issRotY=0;
+let issState={lat:-23.55,lon:-46.63,alt:418,vel:27600,vis:"órbita ativa",ts:"aguardando"};
+
+function vIss(){
+ return `<h1>Estação Espacial (ISS)</h1>
+ <p class="mu">Rastreamento orbital da ISS com globo 3D girando. Arraste o globo com o dedo para girar ou use os botões.</p>
+ <div class="card">
+  <div class="air-head">
+   <div><b>TELEMETRIA ORBITAL</b><div class="air-live" id="iss-status">Sincronizando posição…</div></div>
+   <span class="badge on" id="iss-vis">${esc(issState.vis)}</span>
+  </div>
+  <div class="air-controls">
+   <button type="button" onclick="issFetch(true)">Atualizar agora</button>
+   <button type="button" id="iss-spin-btn" class="${issSpin?"active":""}" onclick="issToggleSpin()">${issSpin?"Rotação: LIGADA":"Rotação: PAUSADA"}</button>
+   <button type="button" onclick="issFocusSat()">Focar na ISS</button>
+  </div>
+  <div id="iss-globe-wrap" aria-label="Globo 3D com posição da ISS"></div>
+  <div class="iss-grid">
+   <div class="iss-kpi"><b id="iss-lat">${issState.lat.toFixed(2)}°</b><span>Latitude</span></div>
+   <div class="iss-kpi"><b id="iss-lon">${issState.lon.toFixed(2)}°</b><span>Longitude</span></div>
+   <div class="iss-kpi"><b id="iss-alt">${Math.round(issState.alt)} km</b><span>Altitude aproximada</span></div>
+   <div class="iss-kpi"><b id="iss-vel">${Math.round(issState.vel).toLocaleString("pt-BR")} km/h</b><span>Velocidade orbital</span></div>
+  </div>
+  <p class="mu sm" id="iss-upd" style="margin:10px 0 0">Última leitura: ${esc(issState.ts)}</p>
+ </div>
+ <div class="card">
+  <h3>Rádio e escuta na ISS</h3>
+  <p class="mu sm" style="margin:0 0 8px">Em operações ARISS e pacotes/APRS na banda de 2 metros (VHF), costumam aparecer frequências na faixa de <b>145.800 MHz</b> (voz/SSTV/repeater quando ativo) e <b>145.825 MHz</b> (APRS). Confirme sempre a atividade e a norma vigente antes de transmitir.</p>
+  <p class="mu sm" style="margin:0">Como a ISS orbita a ~400 km de altitude, as janelas de visada sobre uma mesma localidade duram em média de 5 a 10 minutos.</p>
+ </div>`;
+}
+
+function issSetStatus(txt){const e=document.getElementById("iss-status");if(e)e.textContent=txt}
+
+function issUpdateDom(){
+ const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val};
+ set("iss-lat",`${issState.lat.toFixed(2)}°`);
+ set("iss-lon",`${issState.lon.toFixed(2)}°`);
+ set("iss-alt",`${Math.round(issState.alt)} km`);
+ set("iss-vel",`${Math.round(issState.vel).toLocaleString("pt-BR")} km/h`);
+ set("iss-vis",issState.vis);
+ set("iss-upd",`Última leitura: ${issState.ts}`);
+ const sb=document.getElementById("iss-spin-btn");
+ if(sb){sb.textContent=issSpin?"Rotação: LIGADA":"Rotação: PAUSADA";sb.classList.toggle("active",issSpin)}
+}
+
+function issLatLonToVec(lat,lon,r){
+ const phi=(90-lat)*Math.PI/180;
+ const theta=(lon+180)*Math.PI/180;
+ return new THREE.Vector3(
+  -r*Math.sin(phi)*Math.cos(theta),
+  r*Math.cos(phi),
+  r*Math.sin(phi)*Math.sin(theta)
+ );
+}
+
+function issMakeEarthTexture(){
+ const c=document.createElement("canvas");
+ c.width=512;c.height=256;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="#10243e";
+ ctx.fillRect(0,0,512,256);
+ ctx.strokeStyle="rgba(120,180,235,0.16)";
+ ctx.lineWidth=1;
+ for(let x=0;x<=512;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,256);ctx.stroke()}
+ for(let y=0;y<=256;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke()}
+ ctx.fillStyle="#2b4c32";
+ const blobs=[
+  [110,120,38,24],[130,168,26,38],[245,92,46,22],[265,142,30,36],
+  [355,105,54,28],[415,175,28,18],[75,78,34,16]
+ ];
+ blobs.forEach(([x,y,rx,ry])=>{
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0.2,0,Math.PI*2);
+  ctx.fill();
+ });
+ const tex=new THREE.CanvasTexture(c);
+ tex.wrapS=THREE.RepeatWrapping;
+ tex.wrapT=THREE.ClampToEdgeWrapping;
+ return tex;
+}
+
+function issPositionMarker(){
+ if(!issMarker)return;
+ const pos=issLatLonToVec(issState.lat,issState.lon,1.08);
+ issMarker.position.copy(pos);
+ if(issEarth){
+  const targetLon=-issState.lon;
+  issRotY=targetLon*Math.PI/180;
+ }
+}
+
+function issBuildOrbitLine(){
+ if(!issScene)return;
+ if(issOrbitLine){issScene.remove(issOrbitLine);issOrbitLine=null}
+ const pts=[];
+ const inc=51.6*Math.PI/180;
+ const lon0=issState.lon*Math.PI/180;
+ for(let i=0;i<=120;i++){
+  const a=(i/120)*Math.PI*2;
+  const lat=Math.asin(Math.sin(inc)*Math.sin(a))*180/Math.PI;
+  const lon=((lon0+Math.atan2(Math.cos(inc)*Math.sin(a),Math.cos(a)))*180/Math.PI+540)%360-180;
+  pts.push(issLatLonToVec(lat,lon,1.08));
+ }
+ const geo=new THREE.BufferGeometry().setFromPoints(pts);
+ const mat=new THREE.LineBasicMaterial({color:0xf0a23c,transparent:true,opacity:0.75});
+ issOrbitLine=new THREE.Line(geo,mat);
+ issScene.add(issOrbitLine);
+}
+
+function issInit(){
+ const wrap=document.getElementById("iss-globe-wrap");
+ if(!wrap||!window.THREE)return;
+ issDestroy();
+ const w=wrap.clientWidth||320,h=wrap.clientHeight||360;
+ issScene=new THREE.Scene();
+ issCam=new THREE.PerspectiveCamera(45,w/h,0.1,100);
+ issCam.position.set(0,0.4,2.85);
+ issRen=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ issRen.setSize(w,h);
+ issRen.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ wrap.innerHTML="";
+ wrap.appendChild(issRen.domElement);
+
+ const amb=new THREE.AmbientLight(0xffffff,0.85);
+ const dir=new THREE.DirectionalLight(0xfff1d6,1.1);
+ dir.position.set(4,3,4);
+ issScene.add(amb,dir);
+
+ const globeGeo=new THREE.SphereGeometry(1,40,40);
+ const globeMat=new THREE.MeshPhongMaterial({map:issMakeEarthTexture(),shininess:14});
+ issEarth=new THREE.Mesh(globeGeo,globeMat);
+ issScene.add(issEarth);
+
+ const wireGeo=new THREE.SphereGeometry(1.004,20,20);
+ const wireMat=new THREE.MeshBasicMaterial({color:0x6ec1e4,wireframe:true,transparent:true,opacity:0.12});
+ issEarth.add(new THREE.Mesh(wireGeo,wireMat));
+
+ const satGeo=new THREE.SphereGeometry(0.036,16,16);
+ const satMat=new THREE.MeshBasicMaterial({color:0xf0a23c});
+ issMarker=new THREE.Mesh(satGeo,satMat);
+ issScene.add(issMarker);
+
+ issBuildOrbitLine();
+ issPositionMarker();
+ issUpdateDom();
+
+ const el=issRen.domElement;
+ el.addEventListener("pointerdown",e=>{issDragging=true;issSpin=false;issPrevX=e.clientX;issPrevY=e.clientY;issUpdateDom()});
+ window.addEventListener("pointermove",issOnMove);
+ window.addEventListener("pointerup",issOnUp);
+
+ function loop(){
+  if(tab!=="iss"||!issRen||!issScene||!issCam)return;
+  issRaf=requestAnimationFrame(loop);
+  if(issSpin&&!issDragging)issRotY+=0.0045;
+  if(issEarth){
+   issEarth.rotation.x=issRotX;
+   issEarth.rotation.y=issRotY;
+  }
+  issRen.render(issScene,issCam);
+ }
+ loop();
+ issFetch(true);
+ issPoll=setInterval(()=>issFetch(false),8000);
+}
+
+function issOnMove(e){
+ if(!issDragging)return;
+ const dx=e.clientX-issPrevX,dy=e.clientY-issPrevY;
+ issPrevX=e.clientX;issPrevY=e.clientY;
+ issRotY+=dx*0.008;
+ issRotX=Math.max(-1.2,Math.min(1.2,issRotX+dy*0.008));
+}
+
+function issOnUp(){issDragging=false}
+
+function issToggleSpin(){issSpin=!issSpin;issUpdateDom()}
+
+function issFocusSat(){
+ issSpin=false;
+ issRotX=issState.lat*Math.PI/180*0.5;
+ issRotY=-issState.lon*Math.PI/180;
+ issUpdateDom();
+}
+
+async function issFetch(force=false){
+ if(tab!=="iss")return;
+ issSetStatus("Atualizando telemetria…");
+ try{
+  const r=await fetch("https://api.wheretheiss.at/v1/satellites/25544",{cache:"no-store"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const d=await r.json();
+  if(typeof d.latitude==="number"&&typeof d.longitude==="number"){
+   issState={
+    lat:d.latitude,
+    lon:d.longitude,
+    alt:Number(d.altitude)||418,
+    vel:Number(d.velocity)||27600,
+    vis:d.visibility==="daylight"?"Luz solar":"Sombra / Eclipse",
+    ts:new Date().toLocaleTimeString("pt-BR")
+   };
+   issBuildOrbitLine();
+   issPositionMarker();
+   issUpdateDom();
+   issSetStatus("Posição orbital atualizada");
+  }
+ }catch(_){
+  issState.ts=new Date().toLocaleTimeString("pt-BR")+" (simulação local)";
+  issUpdateDom();
+  issSetStatus("Sem conexão com telemetria externa • exibindo última posição");
+ }
+}
+
+function issDestroy(){
+ if(issRaf){cancelAnimationFrame(issRaf);issRaf=null}
+ if(issPoll){clearInterval(issPoll);issPoll=null}
+ window.removeEventListener("pointermove",issOnMove);
+ window.removeEventListener("pointerup",issOnUp);
+ if(issRen){
+  try{issRen.dispose()}catch(_){}
+  issRen=null;
+ }
+ issScene=null;issCam=null;issEarth=null;issMarker=null;issOrbitLine=null;
+}
+
 function wxText(c){if(c===0)return"Céu limpo";if(c<=3)return"Parcialmente nublado";if(c===45||c===48)return"Neblina";if(c>=51&&c<=57)return"Garoa";if(c>=61&&c<=67)return"Chuva";if(c>=71&&c<=77)return"Neve";if(c>=80&&c<=82)return"Pancadas de chuva";if(c>=95)return"Tempestade com raios";return"Tempo variável"}
 function condLoc(){return LS.get("cond_loc",{lat:-23.55,lon:-46.63,gps:false})}
 function condGps(){
@@ -546,6 +782,9 @@ function go(t){
  if(t!=="air"&&typeof airDestroy==="function"){
    try{airDestroy()}catch(_){}
  }
+ if(t!=="iss"&&typeof issDestroy==="function"){
+   try{issDestroy()}catch(_){}
+ }
  tab=t;render();window.scrollTo(0,0);
 }
 function isAuthenticated(){
@@ -569,7 +808,7 @@ function render(){
      if(typeof window.__ebApplyIcons==="function"){try{window.__ebApplyIcons()}catch(_){}}
      return;
    }
-   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,cond:vCond,sob:vSob};
+   const views={sim:vSim,map:vMap,tri:vTri,ind:vInd,hom:vHom,cad:vCad,air:vAir,iss:vIss,cond:vCond,sob:vSob};
    const fn=views[tab]||vSim;
    if(tab==="map"&&typeof vMap!=="function"){
      $("#app").innerHTML=`<div class="card"><h3>Mapa</h3><p class="mu" style="margin:0">O arquivo mapa.js não carregou ou tem erro de sintaxe. Verifique o mapa.js no repositório.</p></div>`;
@@ -587,6 +826,9 @@ function render(){
    }
    if(tab==="air"&&typeof airInit==="function"){
      try{airInit()}catch(_){}
+   }
+   if(tab==="iss"&&typeof issInit==="function"){
+     try{issInit()}catch(_){}
    }
  }catch(err){
    $("#app").innerHTML=`<div class="card"><h3>Erro ao carregar</h3><p class="mu" style="margin:0">${esc(err&&err.message?err.message:String(err))}</p></div>`;
@@ -613,6 +855,7 @@ function render(){
   hom:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   cad:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   air:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  iss:'<circle cx="12" cy="12" r="4"/><path d="M4.93 4.93l14.14 14.14"/><path d="M2 12h4"/><path d="M18 12h4"/>',
   sob:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
   radio:'<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
   globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -620,9 +863,9 @@ function render(){
   ok:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
  };
  I.cond='<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>';
- var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",sob:"#e0b88a"};
+ var SEC={cond:"#ff8f7a",auth:"#f0a23c",sim:"#f0a23c",map:"#9bd16f",tri:"#f2d04c",ind:"#6ec1e4",hom:"#5fd0b0",cad:"#c79bf2",air:"#4dd0e1",iss:"#7ce8ff",sob:"#e0b88a"};
  var HOMI=["sob","ind","globe","warn","ok"];
- var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
+ var HERO={auth:["radio","Estação Base","Radioamadorismo na palma da mão"],sim:["sim","Treino para a prova","Questões com explicação"],tri:["tri","Seu caminho","Do estudo ao primeiro QSO"],ind:["ind","Consulta rápida","Prefixo e região de origem"],hom:["hom","Equipamento regular","Confira antes de comprar"],cad:["cad","Sua estação","Cartão QSL e perfil"],iss:["iss","Estação Espacial (ISS)","Globo 3D e órbita ao vivo"],sob:["radio","Estação Base","Feito por PU2KBO, São Paulo"],cond:["cond","Condições","Tempo e propagação das bandas"]};
  var WAVES='<svg class="w" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M30 80a20 20 0 0 1 40 0"/><path d="M15 80a35 35 0 0 1 70 0"/><path d="M0 80a50 50 0 0 1 100 0"/></svg>';
  function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
  function keyOf(b){var m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");return m?m[1]:null}
