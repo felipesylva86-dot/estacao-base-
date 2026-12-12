@@ -16,6 +16,7 @@ function ensureAprsMapaCss() {
   const st = document.createElement("style");
   st.id = "aprs-mapa-css";
   st.textContent = `
+    #mapBox{height:56vh;min-height:340px;max-height:580px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#132238;margin:0 0 12px;z-index:1}
     .st-pin{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#102747;border:2px solid #65c99a;color:#f1f5fb;font:700 11px/1.1 "IBM Plex Sans",sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.55)}
     .st-pin.me{background:#241908;border-color:#ff8c32;color:#ffc857}
     .st-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border:1px solid var(--ln);border-radius:10px;margin-top:8px}
@@ -51,6 +52,7 @@ function drawAprsTrails() {
     }).addTo(aprsTrailLayer);
   }
 }
+
 let sharing = LS.get("share_loc", false);
 let approxMode = LS.get("approx_loc", true);
 let myPos = LS.get("my_pos", null);
@@ -160,6 +162,7 @@ async function fetchStations() {
     updateMapMarkers();
   } catch (e) {}
 }
+
 function startWatchGPS() {
   if (!("geolocation" in navigator)) {
     gpsStatus = "Seu navegador não suporta GPS.";
@@ -285,6 +288,10 @@ window.MapaApp = {
     ensureAprsMapaCss();
     const box = $("#mapBox");
     if (!box || typeof L === "undefined") return;
+    if (mapInst) {
+      mapInst.remove();
+      mapInst = null;
+    }
     const center = myPos ? [myPos.lat, myPos.lng] : [-23.45, -46.68];
     mapInst = L.map(box, { zoomControl: true }).setView(center, myPos ? 12 : 9);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -293,11 +300,16 @@ window.MapaApp = {
     }).addTo(mapInst);
     aprsTrailLayer = L.layerGroup().addTo(mapInst);
     markersLayer = L.layerGroup().addTo(mapInst);
+    setTimeout(() => { if (mapInst) mapInst.invalidateSize(); }, 150);
     fetchStations();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(fetchStations, 15000);
   },
   destroy() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
     if (mapInst) {
       mapInst.remove();
       mapInst = null;
