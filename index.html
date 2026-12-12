@@ -62,7 +62,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .air-controls button.active{background:var(--ac);color:#08183a}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0e2352;color:#eaf0ff}
 .leaflet-container a.leaflet-popup-close-button{color:#eaf0ff}
-
 </style>
 </head>
 <body>
@@ -267,40 +266,8 @@ function vAuthGate(){
   </div>`;
 }
 
-const Q=[
-["O que significa o código Q “QTH”?",["Minha localização é…","Há interferência","Mudar de frequência","Confirmo o recebimento"],0,"QTH informa a localização da estação. É comum trocar o QTH com o outro operador durante o QSO."],
-["O código Q “QRM” indica…",["Interferência de outras estações","Ruído atmosférico","Reduzir a potência","Aguarde um instante"],0,"QRM é interferência causada por outras estações. O ruído natural, como a estática, é QRN."],
-["“QSY” é usado para…",["Mudar de frequência","Repetir a mensagem","Informar o nome","Encerrar o contato"],0,"QSY significa mudar de frequência, por exemplo quando dois operadores saem de uma frequência ocupada."],
-["“QRP” significa operar com…",["Baixa potência","Alta potência","Antena direcional","Frequência fixa"],0,"QRP é operação em baixa potência, bem popular entre quem gosta de desafio."],
-["O que quer dizer “73” no radioamadorismo?",["Cumprimentos, saudações","Chamada geral","Sinal fraco","Estou com pressa"],0,"73 é a despedida tradicional no fim do QSO."],
-["Uma chamada “CQ” serve para…",["Chamar qualquer estação","Pedir socorro","Encerrar a transmissão","Trocar de banda"],0,"CQ é a chamada geral: o operador convida qualquer estação a responder."],
-["Como se soletra “PY” no alfabeto fonético?",["Papa Yankee","Pedro Yago","Paris York","Papa Zulu"],0,"P é Papa e Y é Yankee. Vale decorar o alfabeto fonético completo para os QSOs."],
-["Qual é o comprimento de onda aproximado de 7 MHz?",["42,9 m","4,29 m","429 m","2,1 m"],0,"λ ≈ 300 ÷ f(MHz) = 300 ÷ 7 ≈ 42,9 m."],
-["Qual o comprimento aproximado de um dipolo de meia onda para 14 MHz?",["10,2 m","5,1 m","20,4 m","2,5 m"],0,"Dipolo de meia onda ≈ 142,5 ÷ f(MHz) = 142,5 ÷ 14 ≈ 10,2 m. Na prática, o valor é ajustado com a antena montada."],
-["Uma tensão de 12 V sobre um resistor de 4 Ω produz qual corrente?",["3 A","48 A","0,33 A","8 A"],0,"Pela lei de Ohm, I = V ÷ R = 12 ÷ 4 = 3 A."],
-["Com 12 V e 5 A, qual é a potência?",["60 W","7 W","2,4 W","17 W"],0,"P = V × I = 12 × 5 = 60 W."],
-["O que é SSB?",["Banda lateral única","Sinal sem ruído","Sistema de segurança básica","Sincronismo de sinal"],0,"SSB (single sideband) é um modo de voz muito usado em HF por aproveitar bem a potência e o espaço no espectro."],
-["CW é a sigla para…",["Telegrafia em código Morse","Voz com filtro","Transmissão de imagens","Texto digital"],0,"CW (onda contínua) transmite código Morse ligando e desligando o sinal."],
-["Na modulação FM, o que varia?",["A frequência da portadora","A amplitude da portadora","A fase do microfone","A potência da fonte"],0,"Em FM a informação vai na variação da frequência da portadora. Em AM, na amplitude."]
-];
-
-function startQ(){qz={l:shuf(Q).slice(0,10).map(q=>({q:q[0],o:shuf(q[1].map((t,k)=>[t,k===q[2]])),e:q[3]})),i:0,s:0,sel:null};render()}
-function pick(k){if(qz.sel!==null)return;qz.sel=k;if(qz.l[qz.i].o[k][1])qz.s++;render()}
-function nextQ(){if(qz.i+1>=qz.l.length){const st=LS.get("st",{runs:0,best:0});st.runs++;st.best=Math.max(st.best,qz.s);LS.set("st",st);qz.done=true}else{qz.i++;qz.sel=null}render()}
-function quitQ(){qz=null;render()}
-
 function vSim(){
- const st=LS.get("st",{runs:0,best:0});
- if(!qz)return `<h1>Simulado</h1><p class="mu">Dez questões por rodada, com a explicação de cada resposta. Banco inicial de exemplo, feito para ser ampliado.</p>
- <div class="card"><h3>Seu histórico</h3><p class="mu" style="margin:0">${st.runs?`${st.runs} simulado${st.runs>1?"s":""} feito${st.runs>1?"s":""}. Melhor nota: ${st.best} de 10.`:"Você ainda não fez nenhum simulado."}</p></div>
- <button class="btn" onclick="startQ()">Começar simulado</button>`;
- if(qz.done)return `<h1>Resultado</h1><div class="card"><h2 style="font-size:44px;color:var(--ac)">${qz.s} de ${qz.l.length}</h2><p class="mu" style="margin:0">${qz.s>=7?"Boa! Você acertou a maior parte. Continue treinando para manter o ritmo.":"Vale revisar as explicações e tentar outra rodada. Cada rodada sorteia questões diferentes."}</p></div>
- <div class="row"><button class="btn" onclick="startQ()">Refazer</button><button class="btn alt" onclick="quitQ()">Voltar</button></div>`;
- const q=qz.l[qz.i],a=qz.sel!==null;
- return `<p class="mu sm">Questão ${qz.i+1} de ${qz.l.length}</p><div class="bar"><i style="width:${(qz.i+(a?1:0))/qz.l.length*100}%"></i></div>
- <h2>${esc(q.q)}</h2>
- ${q.o.map((o,k)=>`<button class="opt ${a?(o[1]?"ok":(k===qz.sel?"bad":"")):""}" onclick="pick(${k})">${esc(o[0])}</button>`).join("")}
- ${a?`<div class="card"><h3>${q.o[qz.sel][1]?"Resposta certa":"Não foi dessa vez"}</h3><p class="mu" style="margin:0">${esc(q.e)}</p></div><button class="btn" onclick="nextQ()">${qz.i+1>=qz.l.length?"Ver resultado":"Próxima questão"}</button>`:""}`;
+  return `<div id="anatelSimRoot"></div>`;
 }
 
 const STEPS=[
@@ -397,7 +364,6 @@ function vCad(g){
 
 let airMap=null,airTimer=null,airMarkers={},airLastFetch=0,airBusy=false,airCount=0;
 const AIR_CENTER=[-14.2,-51.9];
-// Depois de publicar o Worker de proxy, cole aqui a URL dele.
 const AIR_API_PROXY="https://wrxuzssnwqtojkrhjmji.supabase.co/functions/v1/Indexradar-ts";
 function vAir(){
  return `<h1>Air Radar</h1>
@@ -410,7 +376,8 @@ function vAir(){
   <div id="airradar-map" role="application" aria-label="Mapa de rastreamento de aeronaves"></div>
   <p class="mu sm" style="margin:10px 0 0">Atualização automática aproximada a cada 20 segundos. A cobertura depende dos receptores ADS-B disponíveis. Nem todas as aeronaves transmitem posição ou identificação.</p>
  </div>
- <div class="card"><h3>Como interpretar</h3><p class="mu sm" style="margin:0">Selecione um avião no mapa para consultar indicativo, matrícula, modelo, altitude, velocidade, direção e código Squawk, quando esses dados forem transmitidos. Origem e destino podem não estar disponíveis na transmissão.</p></div>
+ <div class="card"><h3>Como interpretar</h3><p class="mu sm" style="margin:0">Selecione um avião no mapa para consultar indicativo, matrícula, modelo, altitude, velocidade, direção e código Squawk, quando esses dados forem transmitidos. Origem e destino podem não estar disponíveis na transmissão.</p>
+ </div>
  <p class="mu sm">Fonte dos dados: <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (dados comunitários ADS-B).</p>`;
 }
 function airSetStatus(msg){const e=document.getElementById('air-status');if(e)e.textContent=msg}
@@ -431,7 +398,6 @@ async function airRefresh(force=false){
  airBusy=true;airLastFetch=now;airSetStatus('Consultando posições ADS-B…');
  try{
   const c=airMap.getCenter();
-  // A API comunitária consulta até 250 milhas náuticas por requisição.
   const url=`${AIR_API_PROXY}?lat=${encodeURIComponent(c.lat.toFixed(3))}&lon=${encodeURIComponent(c.lng.toFixed(3))}&dist=250`;
   if(AIR_API_PROXY.includes('COLE-AQUI'))throw new Error('Falta configurar o proxy da API ADS-B para liberar o acesso pelo navegador.');
   let res;
@@ -496,6 +462,7 @@ function vSob(){
 }
 </script>
 <script src="mapa.js" onerror="window.__mapaLoadError=true"></script>
+<script src="simulado-anatel.js"></script>
 <script>
 function go(t){
  if(window.MapaApp&&t!=="map"&&typeof window.MapaApp.destroy==="function"){
@@ -533,6 +500,9 @@ function render(){
      $("#app").innerHTML=fn();
    }
    $("#nav").innerHTML=TABS.map(t=>`<button aria-current="${t[0]===tab}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
+   if(tab==="sim"&&window.SimuladoAnatel&&typeof window.SimuladoAnatel.mountAuto==="function"){
+     try{window.SimuladoAnatel.mountAuto()}catch(_){}
+   }
    if(tab==="map"&&window.MapaApp&&typeof window.MapaApp.init==="function"){
      try{window.MapaApp.init()}catch(_){}
    }
