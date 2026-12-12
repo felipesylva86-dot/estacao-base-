@@ -46,6 +46,9 @@ nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
 nav button svg{width:22px;height:22px;flex-shrink:0;color:var(--c,var(--mu))}
 nav button[aria-current=true]{color:var(--c,var(--ac));border-top-color:var(--c,var(--ac))}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.air-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--ln);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.badge.on{border-color:rgba(155,209,111,.45);color:var(--ok)}
 
 /* ICONES E BANNERS */
 .eb-hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#3a4a28,#1f2a16);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin:0 0 18px;overflow:hidden;position:relative}
@@ -72,7 +75,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .air-brand{display:flex;align-items:center;gap:11px}.air-brand-mark{width:38px;height:38px;border:1px solid #1b745d;border-radius:50%;display:grid;place-items:center;color:var(--ar-green);font-size:21px;box-shadow:0 0 18px #1bdc8c22}
 .air-brand b{display:block;letter-spacing:.13em;font-size:13px}.air-brand small{display:block;color:var(--ar-dim);font-size:10px;letter-spacing:.12em}
 .air-live{display:inline-flex;align-items:center;gap:7px;color:var(--ar-green);font-size:11px;font-weight:700;letter-spacing:.08em}.air-live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ar-green);box-shadow:0 0 9px var(--ar-green)}
-.air-controls{display:flex;gap:7px;flex-wrap:wrap;margin:0}.air-controls button{background:#0a211f;color:#c9f7e4;border:1px solid #1a5548;border-radius:7px;padding:8px 11px;font:600 12px inherit;font-family:inherit}.air-controls button:active{background:#174d3d}
+.air-controls{display:flex;gap:7px;flex-wrap:wrap;margin:0}.air-controls button{background:#0a211f;color:#c9f7e4;border:1px solid #1a5548;border-radius:7px;padding:8px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}.air-controls button:active{background:#174d3d}
 .air-dashboard{display:grid;grid-template-columns:minmax(150px, .82fr) minmax(320px,2.8fr) minmax(160px,.92fr);gap:12px;align-items:stretch}
 .air-side{display:flex;flex-direction:column;gap:10px;min-width:0}.air-panel{background:linear-gradient(145deg,#081a22,#041017);border:1px solid #153b39;border-radius:10px;padding:12px;min-width:0;box-shadow:inset 0 1px #ffffff08}.air-panel h3{font:600 10px/1.3 "IBM Plex Sans",sans-serif;letter-spacing:.12em;color:#a9d8c7;margin:0 0 10px}.air-source-icon{font-size:26px;color:var(--ar-green);text-align:center;padding:5px}.air-muted{color:#79a89b;font-size:10px}.air-big-number{font:700 34px/1 "Bricolage Grotesque",sans-serif;color:var(--ar-green);text-align:center;margin:8px 0}.air-count-label{text-align:center;color:#91b9aa;font-size:10px;letter-spacing:.1em}.air-meter{height:5px;background:#12312c;border-radius:8px;overflow:hidden;margin:8px 0}.air-meter i{display:block;height:100%;width:85%;background:linear-gradient(90deg,#16865e,#4af0a4);box-shadow:0 0 9px #39e69a66}.air-statline{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#9bc7b7;margin:6px 0}.air-statline b{color:#dcffed;font-weight:600}.air-legend{display:flex;align-items:center;gap:7px;font-size:10px;color:#9bc7b7;margin:7px 0}.air-dot{width:8px;height:8px;border-radius:50%;background:var(--ar-green);box-shadow:0 0 8px currentColor}.air-dot.amber{background:var(--ar-amber)}
 .air-scope-wrap{position:relative;min-width:0;min-height:440px;border:1px solid #16443b;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#0b302b 0%,#061b1b 45%,#031014 76%);box-shadow:inset 0 0 55px #000b}.air-scope-wrap:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#8dffcf05 4px 5px);opacity:.45}.air-scope{display:block;width:100%;height:100%;min-height:440px;touch-action:manipulation}.air-scope-caption{position:absolute;top:12px;left:14px;color:#83b5a5;font-size:9px;letter-spacing:.14em;pointer-events:none}.air-scope-range{position:absolute;right:14px;top:12px;color:#83b5a5;font-size:9px;pointer-events:none}.air-detail{margin-top:10px;min-height:54px;background:#06151b;border:1px solid #153b39;border-radius:9px;padding:10px 12px;color:#a5cabb;font-size:11px}.air-detail b{color:#50e8a4}.air-bars{height:76px;display:flex;align-items:end;gap:4px;padding:5px 2px 0;border-bottom:1px solid #1b4b3d}.air-bars i{flex:1;min-width:3px;background:linear-gradient(0deg,#12543e,#36d98c);border-radius:2px 2px 0 0;opacity:.85}.air-trend{width:100%;height:76px;display:block}.air-source-foot{display:flex;align-items:center;gap:10px;color:#9bc7b7;font-size:10px}.air-cloud{font-size:24px;color:#52dca0}
@@ -523,9 +526,7 @@ function buildAdif(list){
   ].filter(Boolean);
   lines.push(parts.join(" ")+" <EOR>");
  });
- return lines.join("
-")+"
-";
+ return lines.join("\n")+"\n";
 }
 
 function exportLogAdif(){
@@ -1413,7 +1414,7 @@ function render(){
   }
   if(!app.querySelector(".eb-hud-bar")){
    var cadNow=LS.get("cad",null)||{};
-   var opTag=(cadNow.cs||cadNow.n||"PU2KBO");
+   var opTag=esc(cadNow.cs||cadNow.n||"PU2KBO");
    app.insertAdjacentHTML("afterbegin",'<div class="eb-hud-bar"><span class="eb-hud-tag">CONSOLA ATIVA · '+opTag+'</span><span class="mu sm">ESTAÇÃO BASE 2.0 · TÁTICO</span></div>');
   }
   if(HERO[key]&&!app.querySelector(".eb-hero")){
