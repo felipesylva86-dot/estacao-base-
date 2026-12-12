@@ -74,8 +74,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .eb-ico svg{width:20px;height:20px}
 .eb-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:#12170f;font-size:13px;margin-right:8px;vertical-align:1px;text-decoration:none}
 
+/* MAPAS NO ESTILO NOTURNO AZUL-MARINHO */
+.leaflet-container{background:#25324a}
+.leaflet-tile-pane{filter:sepia(1) hue-rotate(180deg) saturate(1.8) brightness(1.05)}
+
 /* AIR RADAR */
-#airradar-map{height:62vh;min-height:390px;max-height:680px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#0e130b;z-index:1}
+#airradar-map{height:62vh;min-height:390px;max-height:680px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#25324a;z-index:1}
 .air-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .air-live{display:inline-flex;align-items:center;gap:7px;color:var(--ok);font-size:12px;font-weight:600}
 .air-live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
@@ -105,7 +109,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const TABS=[["sim","Simulado"],["map","Mapa"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["air","Air Radar"],["cond","Condições"],["sob","Sobre"]];
+const TABS=[["sim","Simulado"],["map","Mapa"],["cond","Condições"],["air","Air Radar"],["tri","Trilha"],["ind","Indicativos"],["hom","Homologação"],["cad","Cadastro"],["sob","Sobre"]];
 let tab="sim",qz=null,authMode="login",authMsg="";
 
 function getSbSession(){return LS.get("sb_auth_session",null)}
